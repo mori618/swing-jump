@@ -11,7 +11,7 @@ class Game {
     this.world = null;
     this.running = false;
     this.fx = [];
-    this.pumpPose = 0;
+    this.legT = 0;
     this.flapAnim = 0;
     this.emptySeat = { theta: 0, omega: 0 };
     this.shake = 0;
@@ -45,7 +45,7 @@ class Game {
     const stats = makeStats(id => this.save.lv(id));
     this.world = new World(stats, (Date.now() ^ (this.save.data.plays * 2654435761)) >>> 0);
     this.fx = [];
-    this.pumpPose = 0;
+    this.legT = 0;
     this.finished = false;
     this.lastZone = '';
     this.r.cam = { x: 0, y: 3.2, ppm: this.r.basePPM() };
@@ -64,8 +64,12 @@ class Game {
   // ===== 入力 =====
   pressA() {
     const w = this.world; if (!this.running || !w) return;
-    if (w.phase === 'swing') w.pump();
+    if (w.phase === 'swing') w.setLegs(true);
     else if (w.phase === 'fly') w.flap();
+  }
+  releaseA() {
+    const w = this.world; if (!this.running || !w) return;
+    if (w.phase === 'swing') w.setLegs(false);
   }
   pressB() {
     const w = this.world; if (!this.running || !w) return;
@@ -113,13 +117,10 @@ class Game {
           this.fx[this.fx.length - 1].pumpText = true;
           if (e.grade !== 'MISS') this.ringFx(sp.x, sp.y + 0.5, col, 1.2);
           if (e.grade === 'PERFECT') this.burst(sp.x, sp.y + 0.5, '#ffe14d', 8 + Math.min(e.combo, 8) * 2, 3, 3);
-          this.pumpPose = 0.35;
           sound.pump(e.grade, e.combo);
           if (navigator.vibrate && e.grade === 'PERFECT') navigator.vibrate(12);
           break;
         }
-        case 'pumpLocked':
-          break;
         case 'timeUp':
           this.text(W / 2, H * 0.28, 'タイムアップ', '#ff9b5e', 28, true);
           break;
@@ -232,7 +233,7 @@ class Game {
     w.animate(dt);
     this._handleEvents();
 
-    this.pumpPose = Math.max(0, this.pumpPose - dt);
+    this.legT += ((w.legsBent ? 1 : 0) - this.legT) * Math.min(1, dt * 18);
     this.flapAnim = Math.max(0, this.flapAnim - dt * 2.5);
 
     // 空になったブランコは揺れ続けて止まる

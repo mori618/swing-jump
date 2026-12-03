@@ -309,30 +309,27 @@ class Renderer {
   /** キャラクター。onSwing のときは座った姿勢 */
   _kid(X, Y, ang, game, onSwing, flyPose = 0) {
     const ctx = this.ctx, s = this.cam.ppm;
-    const pumping = game.pumpPose > 0;
     ctx.save();
     ctx.translate(X, Y); ctx.rotate(ang);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const lw = Math.max(3, 0.13 * s);
     if (onSwing) {
-      // 漕ぐときは脚を伸ばして体を反らす
-      const lean = pumping ? -0.35 : 0.1;
-      // 脚
+      // 押している間は足を曲げて前かがみ、離すと足を伸ばして体を反らす
+      const bent = game.world && game.world.legsBent;
+      const t = game.legT; // 0=伸ばす 1=曲げる（なめらかに）
+      const lean = lerp(-0.3, 0.25, t);
       ctx.strokeStyle = '#2c3e70'; ctx.lineWidth = lw;
-      ctx.beginPath(); ctx.moveTo(0, -0.05 * s);
-      const knee = { x: 0.4 * s, y: -0.05 * s };
-      const foot = pumping ? { x: 0.82 * s, y: -0.1 * s } : { x: 0.45 * s, y: 0.35 * s };
-      ctx.lineTo(knee.x, knee.y); ctx.lineTo(foot.x, foot.y); ctx.stroke();
+      const knee = { x: lerp(0.42, 0.38, t) * s, y: lerp(-0.08, 0, t) * s };
+      const foot = { x: lerp(0.86, 0.12, t) * s, y: lerp(-0.2, 0.4, t) * s };
+      ctx.beginPath(); ctx.moveTo(0, -0.05 * s); ctx.lineTo(knee.x, knee.y); ctx.lineTo(foot.x, foot.y); ctx.stroke();
       ctx.fillStyle = '#e8553e'; ctx.beginPath(); ctx.ellipse(foot.x + 0.04 * s, foot.y, 0.1 * s, 0.06 * s, 0, 0, Math.PI * 2); ctx.fill();
-      // 体
       ctx.save(); ctx.rotate(lean);
       ctx.fillStyle = '#ffb02e';
       roundRect(ctx, -0.18 * s, -0.62 * s, 0.36 * s, 0.6 * s, 0.14 * s); ctx.fill();
       // 腕（ロープをつかむ）
       ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = lw * 0.85;
       ctx.beginPath(); ctx.moveTo(0, -0.5 * s); ctx.lineTo(0.05 * s, -0.75 * s); ctx.stroke();
-      // 頭
-      this._head(0, -0.85 * s, s, pumping ? 1 : 0);
+      this._head(0, -0.85 * s, s, bent ? 1 : 0);
       ctx.restore();
     } else {
       // 飛行中: 手足を広げる
@@ -435,8 +432,12 @@ class Renderer {
     const target = towardApex ? w.apexCount + 1 : w.apexCount;
     const canPump = target !== w.lastPumpApex;
 
-    // タイミングリング: 端に近づくほど小さくなり、PERFECT 帯で光る
-    if (canPump) {
+    // タイミングリング: 正しい側の端に近づいたときだけ出す
+    //   前側で足を伸ばしている → 「押す」、後ろ側で足を曲げている → 「離す」
+    const wantPress = !w.legsBent && w.theta > 0;
+    const wantRelease = w.legsBent && w.theta < 0;
+    const nearApex = towardApex || r <= CFG.goodRatio;
+    if (canPump && (wantPress || wantRelease) && nearApex && Math.abs(w.theta) > 0.12) {
       const inPerfect = r <= CFG.perfectRatio, inGood = r <= CFG.goodRatio;
       const rad = (0.45 + r * 1.1) * s;
       ctx.lineWidth = Math.max(3, 0.08 * s);
@@ -444,10 +445,12 @@ class Renderer {
       ctx.beginPath(); ctx.arc(X, Y, rad, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,225,77,0.5)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(X, Y, 0.45 * s + CFG.perfectRatio * 1.1 * s, 0, Math.PI * 2); ctx.stroke();
-      if (inPerfect) {
+      if (inGood) {
+        const label = wantPress ? '押す' : '離す';
         ctx.font = `900 ${Math.max(14, 0.32 * s)}px sans-serif`; ctx.textAlign = 'center';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,30,60,0.8)';
-        ctx.strokeText('いま！', X, Y - rad - 8); ctx.fillStyle = '#ffe14d'; ctx.fillText('いま！', X, Y - rad - 8);
+        ctx.strokeText(label, X, Y - rad - 8);
+        ctx.fillStyle = inPerfect ? '#ffe14d' : '#9be8a5'; ctx.fillText(label, X, Y - rad - 8);
       }
     }
 
