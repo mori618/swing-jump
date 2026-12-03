@@ -47,6 +47,7 @@ class World {
     this.apexCount = 0;        // 端を通過した回数
     this.lastPumpApex = -1;    // 1つの端につき1回だけこげる
     this.legsBent = false;     // こぐボタンを押している間は足を曲げる
+    this.timerStarted = false; // 時間は最初に漕いだときから減り始める
     this.lastOmegaSign = 0;
 
     // プレイヤー（飛行中）
@@ -111,6 +112,7 @@ class World {
   setLegs(bent) {
     if (this.phase !== 'swing' || bent === this.legsBent) return;
     this.legsBent = bent;
+    this.timerStarted = true;
     // 押すのは前側、離すのは後ろ側が正解
     const rightSide = bent ? this.theta > 0 : this.theta < 0;
     // 端へ向かっている途中なら「次の端」、端を過ぎた直後なら「今の端」のぶん
@@ -208,7 +210,9 @@ class World {
       if (this.lastOmegaSign !== 0) { this.apexCount++; this.emit('apex'); }
       this.lastOmegaSign = sgn;
     }
-    if (this.swingLeft > 0) {
+    if (!this.timerStarted) {
+      // まだ一度も漕いでいない: 時間は止めておく
+    } else if (this.swingLeft > 0) {
       this.swingLeft -= dt;
       if (this.swingLeft <= 0) { this.swingLeft = 0; this.emit('timeUp'); }
     } else {
