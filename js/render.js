@@ -438,19 +438,34 @@ class Renderer {
     const wantRelease = w.legsBent && w.theta < 0;
     const nearApex = towardApex || r <= CFG.goodRatio;
     if (canPump && (wantPress || wantRelease) && nearApex && Math.abs(w.theta) > 0.12) {
+      // 外側の輪が縮んできて、目標の輪にぴったり重なる瞬間 = 端で止まる瞬間（PERFECT の真ん中）。
+      // 端を過ぎた後（遅れ気味）は輪は重なったまま薄くなっていく。
       const inPerfect = r <= CFG.perfectRatio, inGood = r <= CFG.goodRatio;
-      const rad = (0.45 + r * 1.1) * s;
-      ctx.lineWidth = Math.max(3, 0.08 * s);
-      ctx.strokeStyle = inPerfect ? '#ffe14d' : inGood ? 'rgba(130,230,140,0.9)' : 'rgba(255,255,255,0.45)';
-      ctx.beginPath(); ctx.arc(X, Y, rad, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,225,77,0.5)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(X, Y, 0.45 * s + CFG.perfectRatio * 1.1 * s, 0, Math.PI * 2); ctx.stroke();
+      const R0 = 0.6 * s;
+      const rad = towardApex ? R0 + r * 1.8 * s : R0;
+      const fade = towardApex ? 1 : Math.max(0, 1 - r / CFG.goodRatio);
+      // 目標の輪（PERFECT 中は塗って光らせる）
+      ctx.lineWidth = Math.max(3, 0.07 * s);
+      ctx.strokeStyle = 'rgba(255,225,77,0.85)';
+      ctx.beginPath(); ctx.arc(X, Y, R0, 0, Math.PI * 2); ctx.stroke();
+      if (inPerfect) {
+        ctx.fillStyle = `rgba(255,225,77,${0.18 * fade})`;
+        ctx.beginPath(); ctx.arc(X, Y, R0, 0, Math.PI * 2); ctx.fill();
+      }
+      // 縮んでくる輪
+      if (towardApex) {
+        ctx.lineWidth = Math.max(3, 0.08 * s);
+        ctx.strokeStyle = inPerfect ? '#ffe14d' : inGood ? 'rgba(130,230,140,0.95)' : 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.arc(X, Y, rad, 0, Math.PI * 2); ctx.stroke();
+      }
       if (inGood) {
         const label = wantPress ? '押す' : '離す';
+        ctx.globalAlpha = Math.max(0.3, fade);
         ctx.font = `900 ${Math.max(14, 0.32 * s)}px sans-serif`; ctx.textAlign = 'center';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,30,60,0.8)';
         ctx.strokeText(label, X, Y - rad - 8);
         ctx.fillStyle = inPerfect ? '#ffe14d' : '#9be8a5'; ctx.fillText(label, X, Y - rad - 8);
+        ctx.globalAlpha = 1;
       }
     }
 
