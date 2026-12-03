@@ -128,7 +128,7 @@
     el.addEventListener('lostpointercapture', end);
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
-  bindHold($('btnA'), () => game.pressA());
+  bindHold($('btnA'), () => game.pressA(), () => game.releaseA());
   bindHold($('btnB'), () => game.pressB(), () => game.releaseB());
 
   // PC用キー: Space/F = こぐ・はばたく、J/Enter = とぶ・グライド
@@ -139,6 +139,7 @@
     if (e.code === 'KeyJ' || e.code === 'Enter') { e.preventDefault(); game.pressB(); }
   });
   window.addEventListener('keyup', e => {
+    if (e.code === 'Space' || e.code === 'KeyF') game.releaseA();
     if (e.code === 'KeyJ' || e.code === 'Enter') game.releaseB();
   });
 

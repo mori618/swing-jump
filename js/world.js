@@ -46,6 +46,7 @@ class World {
     this.maxCombo = 0;
     this.apexCount = 0;        // 端を通過した回数
     this.lastPumpApex = -1;    // 1つの端につき1回だけこげる
+    this.legsBent = false;     // こぐボタンを押している間は足を曲げる
     this.lastOmegaSign = 0;
 
     // プレイヤー（飛行中）
@@ -101,18 +102,27 @@ class World {
     this.omega = dir * w;
   }
 
-  pump() {
-    if (this.phase !== 'swing') return;
+  /**
+   * こぐボタン。押す = 足を曲げる、離す = 足を伸ばす。
+   *   前の端（theta > 0）で押す → 後ろへ加速
+   *   後ろの端（theta < 0）で離す → 前へ加速
+   * それ以外のタイミングの押す・離すは勢いを失う（連打は損）。
+   */
+  setLegs(bent) {
+    if (this.phase !== 'swing' || bent === this.legsBent) return;
+    this.legsBent = bent;
+    // 押すのは前側、離すのは後ろ側が正解
+    const rightSide = bent ? this.theta > 0 : this.theta < 0;
     // 端へ向かっている途中なら「次の端」、端を過ぎた直後なら「今の端」のぶん
     const target = (this.theta * this.omega > 0) ? this.apexCount + 1 : this.apexCount;
-    if (target === this.lastPumpApex) { this.emit('pumpLocked'); return; }
-    this.lastPumpApex = target;
     const r = this.swingRatio();
     const amp = this.amplitude();
     let grade, gain;
-    if (r <= CFG.perfectRatio) { grade = 'PERFECT'; gain = CFG.pumpPerfect; }
-    else if (r <= CFG.goodRatio) { grade = 'GOOD'; gain = CFG.pumpGood; }
-    else { grade = 'MISS'; gain = CFG.pumpMiss; }
+    if (!rightSide || r > CFG.goodRatio) { grade = 'MISS'; gain = CFG.pumpMiss; }
+    else if (target === this.lastPumpApex) { grade = 'MISS'; gain = CFG.pumpMiss; }
+    else if (r <= CFG.perfectRatio) { grade = 'PERFECT'; gain = CFG.pumpPerfect; }
+    else { grade = 'GOOD'; gain = CFG.pumpGood; }
+    if (grade !== 'MISS') this.lastPumpApex = target;
 
     if (grade === 'PERFECT') this.combo++;
     else if (grade === 'MISS') this.combo = 0;
@@ -125,7 +135,12 @@ class World {
       gain *= Math.max(0.25, 1 - Math.pow(amp / CFG.maxAmp, 3));
     }
     this.setAmplitude(amp + gain);
-    this.emit('pump', { grade, combo: this.combo });
+    this.emit('pump', { grade, combo: this.combo, bent });
+  }
+
+  /** 今のボタン状態が振れの向きと合っているか（後ろへ振れる間は曲げ、前へ振れる間は伸ばす） */
+  inRhythm() {
+    return this.legsBent ? this.omega < 0 : this.omega > 0;
   }
 
   /** 今飛んだらどうなるか（矢印表示用） */
@@ -181,7 +196,9 @@ class World {
   _stepSwing(dt) {
     const sub = 4, h = dt / sub;
     for (let i = 0; i < sub; i++) {
-      const acc = -(CFG.g / CFG.ropeLen) * Math.sin(this.theta) - CFG.swingDamping * this.omega;
+      // 足の状態が振れと合っていれば勢いが落ちにくく、逆なら落ちやすい
+      const damp = this.inRhythm() ? CFG.swingDamping * 0.2 : CFG.swingDamping * 3;
+      const acc = -(CFG.g / CFG.ropeLen) * Math.sin(this.theta) - damp * this.omega;
       this.omega += acc * h;
       this.theta += this.omega * h;
     }

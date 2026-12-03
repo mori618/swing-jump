@@ -11,14 +11,14 @@ const CFG = {
   swingDamping: 0.06,   // 何もしないときの減衰
   startAmp: 0.35,       // 開始時の振れ幅（rad）
   maxAmp: 2.75,         // 振れ幅の上限（約158度）
-  swingTime: 12,        // 漕げる時間（秒）。切れたら自動で飛ぶ
+  swingTime: 15,        // 漕げる時間（秒）。切れたら自動で飛ぶ
 
-  // こぐ判定: |角速度| / その振れ幅での最大角速度
+  // こぐ判定: |角速度| / その振れ幅での最大角速度（0=端で止まる瞬間）
   perfectRatio: 0.22,
   goodRatio: 0.45,
-  pumpPerfect: 0.20,    // PERFECTで増える振れ幅（rad）
-  pumpGood: 0.10,
-  pumpMiss: -0.06,
+  pumpPerfect: 0.24,    // PERFECTで増える振れ幅（rad）
+  pumpGood: 0.15,
+  pumpMiss: -0.08,      // 外れたタイミングの押す・離す（連打は損）
   comboBonus: 0.12,     // 連続PERFECTごとの上乗せ率
   comboBonusMax: 0.6,
 

@@ -10,7 +10,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 STATE_JS = """() => { const w = window.__game.world; const toward = w.theta * w.omega > 0;
   const tgt = toward ? w.apexCount + 1 : w.apexCount;
   return { r: w.swingRatio(), toward, can: tgt !== w.lastPumpApex, amp: w.amplitude(), phase: w.phase,
-           g: w.previewLaunch().grade, left: w.swingLeft }; }"""
+           g: w.previewLaunch().grade, left: w.swingLeft, th: w.theta, bent: w.legsBent }; }"""
 
 async def main():
     os.makedirs(OUT, exist_ok=True)
@@ -32,15 +32,21 @@ async def main():
         await pg.click('#btnPlay')
         await pg.wait_for_timeout(300)
         shot_swing = False
+        shot_cue = False
         for _ in range(800):
             st = await pg.evaluate(STATE_JS)
             if st['phase'] != 'swing':
                 break
-            if st['r'] < 0.15 and st['can'] and not st['toward']:
+            # 前の端で押す、後ろの端で離す
+            if st['r'] < 0.15 and not st['bent'] and st['th'] > 0:
                 await pg.evaluate('window.__game.pressA()')
+            if st['r'] < 0.15 and st['bent'] and st['th'] < 0:
+                await pg.evaluate('window.__game.releaseA()')
+            if st['r'] < 0.3 and st['can'] and (st['th'] > 0) != st['bent'] and not shot_cue:
+                await pg.screenshot(path=f'{OUT}/2a_cue.png'); shot_cue = True
             if not shot_swing and st['amp'] > 1.2:
                 await pg.screenshot(path=f'{OUT}/2_swing.png'); shot_swing = True
-            if st['amp'] > 1.9 and st['g'] == 'PERFECT':
+            if st['amp'] > 1.9 and st['g'] == 'PERFECT' and st['th'] > 0:
                 await pg.screenshot(path=f'{OUT}/2b_aim.png')
                 await pg.evaluate('window.__game.pressB()')
                 break
