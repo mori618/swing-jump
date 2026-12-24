@@ -40,6 +40,7 @@ button { cursor: pointer; }
 .sub:disabled { opacity: .5; }
 .white { height: 42px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 15px; padding: 0 16px; white-space: nowrap; }
 .white:active { background: #ece6da; }
+.row { display: flex; gap: 10px; margin-top: 12px; }
 .row > .sub { flex: 1; }
 .menu { position: absolute; left: var(--side); right: var(--side); bottom: var(--low); }
 .tl, .tr { position: absolute; top: calc(var(--top) + 16px); }

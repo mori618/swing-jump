@@ -229,11 +229,11 @@ class Renderer {
   draw(game) {
     const ctx = this.begin(), W = this.W, H = this.H, w = game.world;
 
-    // ゾーンの色（境目はなめらかに）
+    // ゾーンの色（次の景色の手前8mで切り替える）
     const x = w.p ? w.p.x : 0;
     const z = zoneAt(x), nz = nextZone(x);
     let t = 0;
-    if (nz) t = Math.max(0, Math.min(1, (x - (nz.at - 20)) / 20));
+    if (nz) t = Math.max(0, Math.min(1, (x - (nz.at - 8)) / 8));
     const mix = (a, b) => nz && t > 0 ? lerpColor(a, b, t) : a;
     const col = key => mix(z[key], (nz || z)[key]);
 
