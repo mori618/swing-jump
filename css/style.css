@@ -139,6 +139,7 @@ button { cursor: pointer; }
 
 @media (max-height: 700px) {
   :root { --low: calc(env(safe-area-inset-bottom) + 16px); }
+  .ctl { height: 80px; } #controls { padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
   .go { height: 58px; font-size: 25px; } .foot .go, .foot .sub { height: 54px; }
   .head { height: calc(var(--top) + 78px); padding-top: calc(var(--top) + 18px); }
   .head.tall { height: calc(var(--top) + 158px); } .head.tall img { width: 104px; height: 104px; }
