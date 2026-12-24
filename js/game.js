@@ -97,6 +97,7 @@ class Game {
 
   // ===== 演出 =====
   text(x, y, text, color = '#fff', size = 22, screen = false) {
+    if (!screen) this.fx = this.fx.filter(f => f.kind !== 'text' || f.text !== text || f.screen);   // 同じ言葉は出し直す（連打で積み重ならない）
     // 出たばかりの言葉と重ならないように、すぐ上にずらす
     if (!screen) for (const f of this.fx) if (f.kind === 'text' && !f.screen && f.life > 0.6 && Math.abs(f.x - x) < 5 && Math.abs(f.y - y) < 1.4) y = f.y + 1.5;
     this.fx.push({ kind: 'text', x, y, text, color, size, life: 1.1, max: 1.1, screen });

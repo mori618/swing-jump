@@ -277,7 +277,7 @@ class Renderer {
 
     // 空（高く上がるほど濃く）
     const hFac = Math.min(1, Math.max(0, (this.cam.y - 18) / 60));
-    Art.sky(ctx, W, H, lerpColor(mix(z.sky[0], (nz || z).sky[0]), '#1b2350', hFac * 0.6), mix(z.sky[1], (nz || z).sky[1]));
+    Art.sky(ctx, W, H, lerpColor(mix(z.sky[0], (nz || z).sky[0]), '#27549c', hFac * 0.7), mix(z.sky[1], (nz || z).sky[1]));
 
     // 星（宇宙・高高度）
     const starA = Math.max(hFac * 0.7, z.name === '宇宙' ? 1 : (nz && nz.name === '宇宙' ? t : 0));
