@@ -1,32 +1,22 @@
-// バランス確認用: node tools/sim.js
-const { World, makeStats, CFG } = require('./load')();
-function run(lvl, skill, seed, flapAI = true) {
-  const st = makeStats(id => lvl[id] || 0);
-  const w = new World(st, seed); const dt = 1 / 60;
-  let best = null, t = 0;
-  // スキル: skill=PERFECT率の目安。端の近くで押す
-  while (w.phase === 'swing' && t < 20) {
-    const r = w.swingRatio();
-    const towardApex = w.theta * w.omega > 0;
-    const lim = skill >= 1 ? 0.15 : 0.38;
-    if (!w.legsBent && w.theta > 0 && r < lim) w.setLegs(true);
-    if (w.legsBent && w.theta < 0 && r < lim) w.setLegs(false);
-    // 振れ幅が十分 & 前向きいい角度で飛ぶ
-    const pv = w.previewLaunch();
-    if (w.theta > 0 && w.amplitude() > CFG.maxAmp * 0.85 && pv.grade === 'PERFECT') w.launch();
-    w.step(dt); t += dt; w.events.length = 0;
-  }
-  let steps = 0;
-  while (w.phase !== 'done' && steps < 60 * 120) {
-    if (flapAI && w.phase === 'fly' && w.p.vy < -3 && w.p.y < 4) w.flap();
-    w.setGlide(w.phase === 'fly' && w.p.vy < 0);
-    w.step(dt); w.animate(dt); steps++; w.events.length = 0;
-  }
-  return { dist: w.distance, amp: w._amp, grade: w.launchGrade, maxY: w.maxY, picked: w.picked, swingT: t };
+// 記録の幅の確認用: node tools/sim.js
+// こぐ秒数ごとに、飛ぶ瞬間だけを1/240秒ずつずらして、いちばん遠くまで飛べる距離と、その近くに入る時間の幅を出す
+const { World } = require('./load')();
+const dt = 1 / 240;
+function pump(w) {   // 端の近くで押す・離す（上手な人）
+  const r = w.swingRatio();
+  if (!w.legsBent && w.theta > 0 && r < 0.15) w.setLegs(true);
+  if (w.legsBent && w.theta < 0 && r < 0.15) w.setLegs(false);
 }
-const lvls = { zero: {}, mid: { pump: 2, jump: 4, flap: 2, bounce: 2, slide: 2, magnet: 1, glide: 1, luck: 1 }, max: { pump: 5, jump: 8, flap: 5, bounce: 5, slide: 5, magnet: 3, glide: 4, luck: 4 } };
-for (const [k, l] of Object.entries(lvls)) for (const sk of [0.5, 1]) {
-  const rs = []; for (let i = 0; i < 40; i++) rs.push(run(l, sk, i * 7919 + 1));
-  const d = rs.map(r => r.dist).sort((a, b) => a - b);
-  console.log(k, 'skill', sk, 'median', d[20].toFixed(0), 'p10', d[4].toFixed(0), 'p90', d[36].toFixed(0), 'swingT', (rs.reduce((a, r) => a + r.swingT, 0) / rs.length).toFixed(1), 'coins', (rs.reduce((a, r) => a + r.picked, 0) / rs.length).toFixed(1), 'maxY', (rs.reduce((a, r) => a + r.maxY, 0) / rs.length).toFixed(1));
+function fly(theta, omega) {
+  const w = new World(); w.theta = theta; w.omega = omega; w.launch();
+  for (let i = 0; w.phase !== 'done' && i < 1e5; i++) w.step(dt);
+  return w.distance;
+}
+for (const secs of [6, 10, 15, 25, 40, 60, 120]) {
+  const w = new World(); let t = 0;
+  while (t < secs || !(w.omega > 0 && w.theta < 0 && w.theta > -0.6)) { pump(w); w.step(dt); t += dt; }
+  const amp = Math.round(w.amplitude() * 180 / Math.PI), d = [];
+  while (w.omega > 0) { d.push(fly(w.theta, w.omega)); w.step(dt); }
+  const best = Math.max(...d), ms = k => Math.round(d.filter(x => x >= best * k).length * dt * 1000);
+  console.log(`${secs}秒こぐ 振れ幅${amp}度 最高${best.toFixed(1)}m 9割以上の幅${ms(0.9)}ms 半分以上の幅${ms(0.5)}ms`);
 }

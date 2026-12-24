@@ -8,7 +8,7 @@
   <title>スウィングジャンプ</title>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <meta name="description" content="たい焼きがブランコをこいで、大空へ飛び出す飛距離チャレンジ。風船やリングをつないで、どこまで飛べるか。" />
+  <meta name="description" content="たい焼きがブランコをこいで、大空へ飛び出す飛距離チャレンジ。" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -21,19 +21,13 @@
         <div class="hud-board"><span id="hudDist">0</span><small>m</small></div>
         <div class="hud-side">
           <div>ベスト <span id="hudBest">0</span>m</div>
-          <div><i class="coin"></i><span id="hudCoins">0</span></div>
         </div>
-      </div>
-      <div id="timerWrap" class="bar"><i id="timerBar"></i></div>
-      <div id="airInfo" class="air hidden">
-        <span>はばたき <span id="flapLeft">0</span></span>
-        <span id="glideInfo">グライド<span class="bar"><i id="glideBar"></i></span></span>
       </div>
       <div id="zoneLabel" class="zone-label"></div>
     </div>
     <div id="controls" class="hidden">
-      <button id="btnA" class="ctl" type="button"><span id="btnALabel">こぐ</span></button>
-      <button id="btnB" class="ctl main" type="button"><span id="btnBLabel">とぶ</span></button>
+      <button id="btnA" class="ctl" type="button">こぐ</button>
+      <button id="btnB" class="ctl main" type="button">とぶ</button>
     </div>
 
     <!-- タイトル -->
@@ -46,9 +40,9 @@
       <button id="pickOpen" class="white" type="button">たい焼きをえらぶ</button>
       <div class="menu" id="titleMenu">
         <p class="rule">前のはしで押して、後ろのはしで離す</p>
-        <p class="best"><span id="tBest"></span><span class="purse"><i class="coin"></i><span id="tCoins">0</span></span></p>
+        <p class="best" id="tBest"></p>
         <button id="btnPlay" class="go" type="button">スタート</button>
-        <div class="row"><button id="btnShop" class="sub grow" type="button">強化する</button><button id="btnRank" class="sub" type="button">ランキング</button></div>
+        <div class="row"><button id="btnRank" class="sub" type="button">ランキング</button></div>
       </div>
     </section>
 
@@ -60,18 +54,8 @@
       <div class="menu" id="resultMenu">
         <div class="form hidden" id="rankForm"><input id="rankName" maxlength="10" placeholder="ニックネーム" autocomplete="nickname" enterkeyhint="send"><button class="sub" id="rankSend" type="button">ランキングに送る</button></div>
         <p class="msg" id="rankMsg"></p>
-        <div class="again"><button id="btnRetry" class="go" type="button">もう一回</button><button id="btnResultShop" class="sub grow" type="button">強化する</button></div>
+        <button id="btnRetry" class="go" type="button">もう一回</button>
         <div class="row"><button id="btnResultPick" class="sub" type="button">たい焼き</button><button id="btnResultRank" class="sub" type="button">ランキング</button></div>
-      </div>
-    </section>
-
-    <!-- 強化 -->
-    <section id="shop" class="screen page hidden">
-      <header class="head"><h2>強化</h2><div class="have"><i class="coin"></i><span id="sCoins">0</span></div></header>
-      <div class="deep">
-        <label class="switch hidden" id="useRow"><span>強化を使う</span><input type="checkbox" role="switch" id="useUp"><i></i></label>
-        <div id="shopList" class="list scroll"></div>
-        <div class="foot"><button class="sub back" type="button">もどる</button><button class="go start" type="button">スタート</button></div>
       </div>
     </section>
 
@@ -79,7 +63,6 @@
     <section id="rank" class="screen page hidden">
       <header class="head"><h2>ランキング</h2></header>
       <div class="deep">
-        <div class="tabs" role="tablist"><button type="button" role="tab" id="tabUp">強化あり</button><button type="button" role="tab" id="tabBase">強化なし</button></div>
         <p class="msg" id="rankScrMsg"></p>
         <ol class="ranks scroll" id="rankList"></ol>
         <div class="foot"><button class="sub back" type="button">もどる</button><button class="go start" type="button">スタート</button></div>
@@ -92,15 +75,6 @@
       <div class="deep">
         <div class="picks scroll" id="pickList"></div>
         <div class="foot"><button class="sub back" type="button">もどる</button><button class="go start" type="button">スタート</button></div>
-      </div>
-    </section>
-
-    <!-- 初期化の確認 -->
-    <section id="confirm" class="screen hidden">
-      <div class="menu mid">
-        <p class="ask">記録・コイン・強化を<br>全部消しますか？</p>
-        <button id="btnResetNo" class="go" type="button">消さない</button>
-        <div class="row"><button id="btnResetOk" class="sub" type="button">全部消す</button></div>
       </div>
     </section>
   </main>

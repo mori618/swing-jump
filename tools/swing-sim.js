@@ -1,9 +1,9 @@
 // こぐ部分の確認: node tools/swing-sim.js
 // 上手な人・連打・押しっぱなし・何もしない で振れ幅がどう伸びるかを比べる
-const { World, makeStats, CFG } = require('./load')();
+const { World } = require('./load')();
 const dt = 1 / 60;
 function run(policy, secs = 15) {
-  const w = new World(makeStats(() => 0), 1);
+  const w = new World();
   let t = 0, f = 0; const grades = { PERFECT: 0, GOOD: 0, MISS: 0 };
   while (t < secs) {
     policy(w, f++);

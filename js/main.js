@@ -17,13 +17,13 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
   window.__game = game; // 動作確認用
 
   // ===== 画面の切りかえ =====
-  const screens = ['title', 'shop', 'result', 'rank', 'pick', 'confirm'];
-  let home = 'title';   // 強化・ランキング・えらぶ画面から「もどる」で帰る画面（title か result）
+  const screens = ['title', 'result', 'rank', 'pick'];
+  let home = 'title';   // ランキング・えらぶ画面から「もどる」で帰る画面（title か result）
   function show(name) {
     for (const s of screens) $(s).classList.toggle('hidden', s !== name);
     const playing = name === null;
     $('hud').classList.toggle('hidden', !playing);
-    $('controls').classList.toggle('hidden', !playing);
+    if (!playing) $('controls').classList.add('hidden');
     if (name === 'title' || name === 'result') home = name;
     game.view = name === 'title' ? viewTitle : name === 'result' ? viewResult : playing ? null : (g, W, H) => Scene.plain(g, W, H);
     for (const b of document.querySelectorAll('.start')) b.textContent = home === 'title' ? 'スタート' : 'もう一回';
@@ -52,17 +52,9 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
     Scene.result(g, W, H, { ...last, ...s, top: safeTop + (w ? 78 : 84), wide: w });
   }
 
-  /** 買える強化があるときは、「強化する」のボタンを木の色にする */
-  function markShop() {
-    const can = UPGRADES.some(u => save.lv(u.id) < u.max && save.coins >= upgradeCost(u, save.lv(u.id)));
-    for (const id of ['btnShop', 'btnResultShop']) $(id).classList.toggle('can', can);
-  }
-
   // ===== タイトル =====
   function refreshTitle() {
-    $('tBest').textContent = `ベスト ${num(save.bestNow)}m${save.data.off && save.owned ? '（強化なし）' : ''}`;
-    $('tCoins').textContent = num(save.coins);
-    markShop();
+    $('tBest').textContent = `ベスト ${num(save.best)}m`;
     $('btnSound').classList.toggle('mute', !!save.data.muted);
     $('btnSound').setAttribute('aria-pressed', String(!save.data.muted));
   }
@@ -71,29 +63,26 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
   }
 
   // ===== 遊ぶ =====
-  let run = 0, token = null, waiting = false, board = BOARD.base;
+  let run = 0, token = null, waiting = false;
   function dropRun() { run++; token = null; waiting = false; }
   function play() {
     sound.unlock();
     show(null);
     game.start();
     // 遊びはじめに札をもらう。札が届く前に終わったときは、届いてから名前の入力を出す
-    const id = ++run; token = null; waiting = true; board = save.plain ? BOARD.base : BOARD.up;
+    const id = ++run; token = null; waiting = true;
     const done = t => { if (id !== run) return; token = t; waiting = false; if (last && last.run === id) rankForm(); };
-    rankApi('start', { board }).then(r => done(r.token || null), () => done(null));
+    rankApi('start', { board: BOARD }).then(r => done(r.token || null), () => done(null));
   }
 
-  function onFinish(r) {
+  function onFinish(d) {
     game.stop();
-    const plain = board === BOARD.base, before = plain ? save.data.bestBase : save.data.best;
-    const { earn, isNew } = save.record(r.dist, r.picked, plain);
-    const dist = Math.floor(Math.max(0, r.dist));
-    const best = Math.floor(Math.max(before, r.dist));
-    last = { run, dist, earn, isNew, plain, look: save.data.look, img: game.r.img, note: isNew ? 'ベスト更新' : `ベスト ${num(best)}m` };
-    $('rSay').textContent = `${num(dist)}m。${last.note}。コイン ${earn}`;
-    Share.make({ ...last, note: plain ? '強化なし' : '強化あり' });
+    const isNew = save.record(d), dist = Math.floor(Math.max(0, d));
+    last = { run, dist, isNew, look: save.data.look, img: game.r.img, note: isNew ? 'ベスト更新' : `ベスト ${num(save.best)}m` };
+    $('rSay').textContent = `${num(dist)}m。${last.note}`;
+    Share.make({ ...last, note: '' });
     sound.result(isNew);
-    rankForm(); markShop();
+    rankForm();
     show('result');
   }
 
@@ -118,7 +107,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
       msg.textContent = r.rank <= 10 ? `${r.rank}位に入りました！` : `${r.rank}位でした`;
       if ($('result').classList.contains('hidden')) return;   // 待つ間にほかの画面を開いていたら、そのまま
       const top = r.top || [];
-      view++; tab(last.plain ? 'base' : 'up'); show('rank'); $('rankScrMsg').textContent = msg.textContent;
+      view++; show('rank'); $('rankScrMsg').textContent = msg.textContent;
       // 同じ距離の人がいるときは、あとから送った自分がいちばん下に並ぶ
       drawRank($('rankList'), top, top.map(t => t.score === last.dist && t.name === r.name).lastIndexOf(true));
     } catch (e) {
@@ -130,58 +119,16 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
 
   // ===== ランキングの画面 =====
   let view = 0;
-  function tab(k) {
-    $('tabUp').setAttribute('aria-selected', String(k === 'up'));
-    $('tabBase').setAttribute('aria-selected', String(k === 'base'));
-  }
-  async function openRank(k) {
+  async function openRank() {
     const id = ++view, msg = $('rankScrMsg'), list = $('rankList');   // 開きなおしたあとに届いた古い返事は捨てる
-    tab(k); list.innerHTML = ''; msg.textContent = '読みこんでいます…'; show('rank');
+    list.innerHTML = ''; msg.textContent = '読みこんでいます…'; show('rank');
     try {
-      const r = await rankApi('top?board=' + encodeURIComponent(BOARD[k]));
+      const r = await rankApi('top?board=' + encodeURIComponent(BOARD));
       if (id !== view) return;
       msg.textContent = (r.top || []).length ? '' : 'まだ記録がありません';
       drawRank(list, r.top || []);
     } catch (e) { if (id === view) msg.textContent = 'ランキングにつながりませんでした'; }
   }
-  const openMine = () => openRank((home === 'result' && last ? last.plain : save.plain) ? 'base' : 'up');
-
-  // ===== 強化 =====
-  function renderShop() {
-    $('sCoins').textContent = num(save.coins);
-    $('useRow').classList.toggle('hidden', !save.owned);
-    $('useUp').checked = !save.data.off;
-    const list = $('shopList');
-    list.classList.toggle('off', save.owned && !!save.data.off);
-    list.innerHTML = '';
-    for (const u of UPGRADES) {
-      const lv = save.lv(u.id), maxed = lv >= u.max, cost = maxed ? 0 : upgradeCost(u, lv);
-      const row = document.createElement('div');
-      row.className = 'up';
-      const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-      row.innerHTML = `<div><b>${u.name}</b><div class="pips" role="img" aria-label="レベル ${lv} / ${u.max}">${pips}</div>
-        <p>${u.label} <span>${u.val(lv)}${maxed ? '' : `→${u.val(lv + 1)}`}</span></p></div>`;
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'buy';
-      if (maxed) { btn.textContent = '最大'; btn.disabled = true; }
-      else {
-        btn.innerHTML = `<b>強化する</b><span><i class="coin"></i>${num(cost)}</span>`;
-        btn.setAttribute('aria-label', `${u.name}を強化 コイン${cost}`);
-        btn.disabled = save.coins < cost;
-        btn.addEventListener('click', () => {
-          sound.unlock();
-          if (save.buy(u)) { const y = list.scrollTop; sound.buy(); renderShop(); list.scrollTop = y; }
-        });
-      }
-      row.appendChild(btn);
-      list.appendChild(row);
-    }
-    const reset = document.createElement('button');
-    reset.type = 'button'; reset.className = 'reset'; reset.textContent = 'データ初期化';
-    reset.addEventListener('click', () => show('confirm'));
-    list.appendChild(reset);
-  }
-  function openShop() { sound.unlock(); renderShop(); $('shopList').scrollTop = 0; show('shop'); }
 
   // ===== たい焼きをえらぶ =====
   const imgs = {};
@@ -214,9 +161,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
   // ===== ボタン =====
   const on = (id, fn) => $(id).addEventListener('click', fn);
   on('btnPlay', play); on('btnRetry', play);
-  on('btnShop', openShop); on('btnResultShop', openShop);
-  on('btnRank', openMine); on('btnResultRank', openMine);
-  on('tabUp', () => openRank('up')); on('tabBase', () => openRank('base'));
+  on('btnRank', openRank); on('btnResultRank', openRank);
   on('pickOpen', openPick); on('btnResultPick', openPick);
   on('pickPrev', () => setLook(next(-1))); on('pickNext', () => setLook(next(1)));
   on('btnResultTitle', goTitle);
@@ -228,9 +173,6 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
     save.data.muted = !save.data.muted; save.write();
     sound.unlock(); sound.setMuted(save.data.muted); refreshTitle();
   });
-  $('useUp').addEventListener('change', e => { save.data.off = !e.target.checked; save.write(); renderShop(); });
-  on('btnResetNo', openShop);
-  on('btnResetOk', () => { save.reset(); goTitle(); });
   on('rankSend', send);
   $('rankName').addEventListener('keydown', e => {   // 変換を決める Enter では送らない
     e.stopPropagation();
@@ -253,9 +195,9 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   bindHold($('btnA'), () => game.pressA(), () => game.releaseA());
-  bindHold($('btnB'), () => game.pressB(), () => game.releaseB());
+  bindHold($('btnB'), () => game.pressB());
 
-  // PC用キー: Space/F = こぐ・はばたく、J/Enter = とぶ・グライド
+  // PC用キー: Space/F = こぐ、J/Enter = とぶ
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (!game.running) return;
@@ -264,7 +206,6 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'Space' || e.code === 'KeyF') game.releaseA();
-    if (e.code === 'KeyJ' || e.code === 'Enter') game.releaseB();
   });
 
   // スクロール・ダブルタップ拡大を防ぐ

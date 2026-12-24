@@ -85,49 +85,6 @@ const Art = {
     if (edge) { g.strokeStyle = edge; g.lineWidth = size * ew; g.strokeText(s, x, y); }
     g.fillStyle = color; g.fillText(s, x, y);
   },
-  coin(g, x, y, r) {
-    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = '#ffd24a'; g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(1.5, r * 0.3); g.stroke();
-    g.strokeStyle = '#b8791a'; g.lineWidth = Math.max(1.2, r * 0.26); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(x, y - r * 0.4); g.lineTo(x, y + r * 0.4); g.stroke();
-  },
-  balloon(g, x, y, r, color) {
-    const lw = Math.max(1.5, r * 0.16);
-    g.strokeStyle = INK; g.lineWidth = lw * 0.7; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(x, y + r * 1.1); g.quadraticCurveTo(x + r * 0.35, y + r * 1.8, x, y + r * 2.5); g.stroke();
-    g.fillStyle = color; g.lineWidth = lw;
-    g.beginPath(); g.moveTo(x - r * 0.18, y + r * 1.22); g.lineTo(x, y + r * 0.95); g.lineTo(x + r * 0.18, y + r * 1.22); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(x, y, r * 0.88, r, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  },
-  /** 風のリング。half: 0=奥の半分 1=手前の半分（たい焼きがくぐって見えるように分けて描く） */
-  ring(g, x, y, r, half) {
-    const a0 = half ? -Math.PI / 2 : Math.PI / 2;
-    g.lineCap = 'butt';
-    for (const [c, w] of [[INK, 0.33], ['#ee6a25', 0.18]]) {
-      g.strokeStyle = c; g.lineWidth = r * w;
-      g.beginPath(); g.ellipse(x, y, r * 0.46, r, 0, a0 - 0.03, a0 + Math.PI + 0.03); g.stroke();
-    }
-  },
-  bird(g, x, y, s, flap) {
-    g.strokeStyle = INK; g.lineWidth = Math.max(1.5, s * 0.13); g.lineJoin = 'round';
-    g.fillStyle = '#ee6a25'; g.beginPath(); g.moveTo(x - s * 0.62, y - s * 0.12); g.lineTo(x - s * 1.02, y + s * 0.03); g.lineTo(x - s * 0.6, y + s * 0.18); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#fff3d6'; g.beginPath(); g.ellipse(x, y, s * 0.74, s * 0.56, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#7cc3d9'; g.beginPath(); g.moveTo(x - s * 0.16, y); g.quadraticCurveTo(x + s * 0.3, y - s * (0.55 + flap), x + s * 0.7, y - s * (0.35 + flap)); g.quadraticCurveTo(x + s * 0.6, y + s * 0.1, x - s * 0.16, y); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = INK; g.beginPath(); g.arc(x - s * 0.38, y - s * 0.12, s * 0.09, 0, Math.PI * 2); g.fill();
-  },
-  glider(g, x, y, w) {
-    const P = (a, b) => [x + a * w, y + b * w];
-    g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = w * 0.024;
-    g.beginPath(); g.moveTo(...P(-0.4, 0.05)); g.lineTo(...P(-0.04, 0.27)); g.moveTo(...P(0.4, 0.05)); g.lineTo(...P(0.04, 0.27)); g.stroke();
-    g.lineWidth = w * 0.03;
-    g.fillStyle = '#4a9441'; g.beginPath(); g.moveTo(...P(-0.5, 0.07));
-    g.quadraticCurveTo(...P(-0.42, -0.22), ...P(0, -0.23)); g.quadraticCurveTo(...P(0.42, -0.22), ...P(0.5, 0.07));
-    g.quadraticCurveTo(...P(0.33, -0.02), ...P(0.17, 0.06)); g.quadraticCurveTo(...P(0, -0.03), ...P(-0.17, 0.06)); g.quadraticCurveTo(...P(-0.33, -0.02), ...P(-0.5, 0.07));
-    g.fill(); g.stroke();
-    g.fillStyle = '#fff3d6'; g.beginPath(); g.moveTo(...P(-0.17, 0.06));
-    g.quadraticCurveTo(...P(-0.15, -0.15), ...P(0, -0.23)); g.quadraticCurveTo(...P(0.15, -0.15), ...P(0.17, 0.06)); g.quadraticCurveTo(...P(0, -0.03), ...P(-0.17, 0.06));
-    g.fill(); g.stroke();
-  },
   sky(g, W, H, c0, c1) {
     const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, c0); s.addColorStop(1, c1);
     g.fillStyle = s; g.fillRect(0, 0, W, H);
@@ -187,23 +144,28 @@ const Scene = {
     // 記録
     const num = o.dist.toLocaleString('en-US'), fs = 78 * s;
     g.font = `900 ${fs}px ${FONT}`; const nw = g.measureText(num).width; g.font = `900 ${fs * 0.45}px ${FONT}`; const mw = g.measureText('m').width;
-    const x0 = cx - (nw + mw + 4) / 2, ny = by + bh * 0.57;
+    const x0 = cx - (nw + mw + 4) / 2, ny = by + bh * (o.note ? 0.57 : 0.68);
     Art.text(g, num, x0, ny, fs, '#fff3d6', { align: 'left' }); Art.text(g, 'm', x0 + nw + 4, ny, fs * 0.45, '#fff3d6', { align: 'left' });
     const ry = by + bh * 0.85, rs = Math.max(14, 19 * s);
-    if (o.earn == null) Art.text(g, o.note, cx, ry, rs, '#ffe08a');
-    else {
-      Art.text(g, o.note, cx - bw * 0.42, ry, rs, o.isNew ? '#ffe08a' : '#fff3d6', { align: 'left' });
-      Art.text(g, `+${o.earn.toLocaleString('en-US')}`, cx + bw * 0.42, ry, rs, '#fff3d6', { align: 'right' });
-      Art.coin(g, cx + bw * 0.42 - g.measureText(`+${o.earn.toLocaleString('en-US')}`).width - rs * 0.95, ry - rs * 0.36, rs * 0.58);
-    }
+    if (o.note) Art.text(g, o.note, cx, ry, rs, o.isNew ? '#ffe08a' : '#fff3d6');
     Art.grass(g, W, H, yG);
   },
-  /** 強化・ランキング・えらぶ画面の背景 */
+  /** ランキング・えらぶ画面の背景 */
   plain(g, W, H) {
     this.back(g, W, H);
     Art.leaf(g, W * 0.04, -6, 60, '#4a9441'); Art.leaf(g, W * 0.94, -10, 54, '#5fa84c');
   },
 };
+
+/** 毎回同じ並びになる乱数（星の位置に使う） */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
 
 class Renderer {
   constructor(canvas) {
@@ -271,7 +233,7 @@ class Renderer {
     const x = w.p ? w.p.x : 0;
     const z = zoneAt(x), nz = nextZone(x);
     let t = 0;
-    if (nz) t = Math.max(0, Math.min(1, (x - (nz.at - 40)) / 40));
+    if (nz) t = Math.max(0, Math.min(1, (x - (nz.at - 20)) / 20));
     const mix = (a, b) => nz && t > 0 ? lerpColor(a, b, t) : a;
     const col = key => mix(z[key], (nz || z)[key]);
 
@@ -303,11 +265,9 @@ class Renderer {
     }
 
     this._tree(gy);
-    this._objects(w, 0);
     this._swing(w, game);
     this._fx(game, true);
     if (w.p) this._player(w, game);
-    this._objects(w, 1);
     this._fx(game);
   }
 
@@ -409,35 +369,6 @@ class Renderer {
   }
 
   /** layer 0 = たい焼きの後ろ、1 = 手前 */
-  _objects(w, layer) {
-    const ctx = this.ctx, ppm = this.cam.ppm;
-    const left = this.cam.x - this.W / 2 / ppm - 3, right = this.cam.x + this.W / 2 / ppm + 3;
-    for (const o of w.objs) {
-      if (o.dead || o.x < left || o.x > right) continue;
-      if (layer === 1 && o.type !== 'ring') continue;
-      const X = this.sx(o.x), Y = this.sy(o.y);
-      if (Y < -80 || Y > this.H + 50) continue;
-      if (o.type === 'coin') Art.coin(ctx, X, Y, Math.max(5, 0.32 * ppm));
-      else if (o.type === 'balloon') { const r = Math.max(9, 0.62 * ppm); Art.balloon(ctx, X, Y + Math.sin(o.ph) * r * 0.15, r, o.color); }
-      else if (o.type === 'ring') Art.ring(ctx, X, Y, Math.max(14, 1.05 * ppm), layer);
-      else if (o.type === 'bird') Art.bird(ctx, X, Y, Math.max(9, 0.58 * ppm), Math.sin(o.ph) * 0.35);
-      else if (o.type === 'cloud') {
-        // 乗って跳ねられる雲は、背景の雲と見分けられるように輪郭をつける
-        const cw = o.w * ppm, h = Math.max(10, 0.8 * ppm), sq = (o.hit || 0) * 0.3;
-        ctx.save(); ctx.translate(X, Y); ctx.scale(1, 1 - sq);
-        const path = () => { ctx.beginPath(); for (const [a, b, r] of [[-0.3, 0.05, 0.2], [-0.08, -0.12, 0.25], [0.2, -0.02, 0.23], [0.38, 0.1, 0.13]]) { ctx.moveTo((a + r) * cw, b * h); ctx.ellipse(a * cw, b * h, r * cw, r * h * 2.3, 0, 0, Math.PI * 2); } };
-        ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, 0.12 * ppm); path(); ctx.stroke();
-        ctx.fillStyle = '#fff'; path(); ctx.fill(); ctx.restore();
-      } else if (o.type === 'tramp') {
-        const tw = o.w * ppm, h = Math.max(8, 0.55 * ppm), sq = o.hit || 0, e = Math.max(1.5, 0.055 * ppm);
-        for (const s of [-0.42, 0.42]) Art.bar(ctx, X + s * tw, Y - h, X + s * tw * 0.86, Y, Math.max(2, 0.12 * ppm), '#9a6238', e);
-        ctx.fillStyle = '#e8505b'; ctx.strokeStyle = INK; ctx.lineWidth = e * 1.6; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(X - tw / 2, Y - h - h * 0.16); ctx.quadraticCurveTo(X, Y - h + sq * h * 1.3, X + tw / 2, Y - h - h * 0.16);
-        ctx.lineTo(X + tw / 2, Y - h + h * 0.26); ctx.quadraticCurveTo(X, Y - h + h * 0.4 + sq * h * 1.3, X - tw / 2, Y - h + h * 0.26); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-    }
-  }
-
   /** 押している間の潰れ。上下を縮めて、横へ少し広げる */
   _squash(q) { this.ctx.scale(1 + q * 0.1, 1 - q * 0.2); }
 
@@ -475,9 +406,7 @@ class Renderer {
       ctx.fillStyle = `rgba(47,23,11,${Math.max(0, 0.3 - p.y * 0.02)})`;
       ctx.beginPath(); ctx.ellipse(X, gy + 3, size * 0.34, size * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     }
-    const gliding = w.gliding && w.glideLeft > 0 && w.phase === 'fly';
-    if (gliding && p.vy <= 0) Art.glider(ctx, X, Y - size * 0.62, size * 1.2);
-    const tilt = gliding ? 0.06 : w.phase === 'fly' ? p.rot : w.phase === 'done' ? 0 : 0.2 * Math.min(1, Math.abs(p.vx) / 3);
+    const tilt = w.phase === 'fly' ? p.rot : w.phase === 'done' ? 0 : 0.2 * Math.min(1, Math.abs(p.vx) / 3);
     ctx.save(); ctx.translate(X, Y); ctx.rotate(tilt); this._squash(game.squash);
     Art.fish(ctx, this.img, 0, 0, size); ctx.restore();
   }
@@ -492,14 +421,6 @@ class Renderer {
       if (f.kind === 'dot') {
         ctx.fillStyle = f.color; ctx.globalAlpha = a;
         ctx.beginPath(); ctx.arc(X, Y, f.size * (0.5 + a * 0.5), 0, Math.PI * 2); ctx.fill();
-      } else if (f.kind === 'ringfx') {
-        ctx.strokeStyle = f.color; ctx.globalAlpha = a; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(X, Y, (1 - a) * f.size * s + 4, 0, Math.PI * 2); ctx.stroke();
-      } else if (f.kind === 'text') {
-        ctx.globalAlpha = Math.min(1, a * 2);
-        const yy = f.screen ? f.y - (1 - a) * 30 : Y - (1 - a) * 40;
-        const half = f.text.length * f.size * 0.5 + 12, xx = f.screen ? f.x : clamp(X, half, this.W - half);
-        Art.text(ctx, f.text, xx, yy, f.size, f.color);
       } else if (f.kind === 'line') {
         ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.globalAlpha = a; ctx.lineWidth = 4; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X - f.len * s, Y); ctx.stroke();

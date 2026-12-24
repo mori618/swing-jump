@@ -74,19 +74,12 @@ class Sound {
     this.tone(300, 0.3, { type: 'sawtooth', vol: 0.12, to: 900 });
     if (perfect) this.tone(1046, 0.25, { type: 'triangle', vol: 0.25, delay: 0.08 });
   }
-  flap() { this.noise(0.15, { vol: 0.3, freq: 600, q: 1.5 }); this.tone(420, 0.12, { type: 'triangle', vol: 0.15, to: 620 }); }
-  coin() { this.tone(988, 0.07, { type: 'square', vol: 0.1 }); this.tone(1319, 0.12, { type: 'square', vol: 0.1, delay: 0.06 }); }
-  pop() { this.noise(0.12, { vol: 0.45, freq: 2500, q: 0.8 }); this.tone(700, 0.2, { type: 'sine', vol: 0.2, to: 1400 }); }
   ring() { this.tone(523, 0.3, { type: 'sine', vol: 0.2, to: 1046 }); this.noise(0.3, { vol: 0.2, freq: 3000, q: 0.5 }); }
-  bird() { this.tone(1800, 0.08, { type: 'sine', vol: 0.15, to: 2400 }); this.tone(2000, 0.08, { type: 'sine', vol: 0.15, to: 2600, delay: 0.1 }); }
-  boing() { this.tone(180, 0.35, { type: 'sine', vol: 0.4, to: 520 }); }
   thud() { this.noise(0.18, { vol: 0.45, freq: 220, q: 0.8 }); }
   result(isNew) {
     const notes = isNew ? [523, 659, 784, 1046] : [523, 659, 784];
     notes.forEach((n, i) => this.tone(n, 0.25, { type: 'triangle', vol: 0.25, delay: i * 0.1 }));
   }
-  buy() { this.tone(784, 0.1, { type: 'triangle', vol: 0.25 }); this.tone(1175, 0.18, { type: 'triangle', vol: 0.25, delay: 0.08 }); }
-  click() { this.tone(880, 0.05, { type: 'triangle', vol: 0.15 }); }
 }
 
 const sound = new Sound();
