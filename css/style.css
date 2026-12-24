@@ -107,7 +107,7 @@ button { cursor: pointer; }
 }
 @media (max-width: 360px) {
   .hud-board { min-width: 176px; font-size: 40px; padding: 0 12px; } .hud-side { font-size: 15px; }
-  .form .sub { font-size: 13px; padding: 0 10px; } .rule { font-size: 16px; }
+  .form .sub { font-size: 13px; padding: 0 10px; } .rule { font-size: 15px; }
   .ranks img { width: 38px; height: 38px; } .ranks .no { width: 28px; } .picks { padding: 12px; gap: 4px; } .picks img { width: 62px; height: 62px; }
 }
 /* 横画面: 左に絵、右に操作 */
