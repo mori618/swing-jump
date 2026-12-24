@@ -132,8 +132,6 @@ class Game {
           break;
         case 'launch': {
           const p = w.p;
-          const label = { PERFECT: 'ナイス角度！', GOOD: 'いい角度', OK: '', BACK: 'うしろ向き' }[e.grade];
-          if (label) this.text(p.x, p.y + 1.5, label, e.grade === 'BACK' ? '#ff7a7a' : '#ffe14d', 26);
           this.burst(p.x, p.y, '#ffffff', 14, 5, 4);
           sound.launch(e.grade === 'PERFECT');
           this.emptySeat = { theta: w.theta, omega: w.omega * 0.6 };

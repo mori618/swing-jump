@@ -309,7 +309,6 @@ class Renderer {
     if (w.p) this._player(w, game);
     this._objects(w, 1);
     this._fx(game);
-    if (w.phase === 'swing') this._aim(w);
   }
 
   /** 遠くと中くらいの景色。ゾーンごとに形を変える */
@@ -507,20 +506,6 @@ class Renderer {
       }
     }
     ctx.globalAlpha = 1;
-  }
-
-  /** 飛び出す向きの矢印（前に振れているときだけ）。いい角度のときは黄色になる */
-  _aim(w) {
-    const pv = w.previewLaunch();
-    if (!(pv.vx > 0.5 && w.theta > 0 && pv.speed > 3)) return;
-    const ctx = this.ctx, s = this.cam.ppm, sp = w.seatPos(), size = this.fishSize();
-    const X = this.sx(sp.x) - Math.sin(w.theta) * size * 0.36, Y = this.sy(sp.y) - Math.cos(w.theta) * size * 0.36;
-    const len = Math.min(3, pv.speed * 0.12) * s, r0 = size * 0.56, lw = Math.max(5, 0.13 * s), h = lw * 2.1;
-    ctx.save(); ctx.translate(X, Y); ctx.rotate(-Math.atan2(pv.vy, pv.vx));
-    ctx.fillStyle = pv.grade === 'PERFECT' ? '#ffe14d' : '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(4, lw * 0.7); ctx.lineJoin = 'round';
-    const e = r0 + len * 0.6;
-    ctx.beginPath(); ctx.moveTo(r0, -lw / 2); ctx.lineTo(e, -lw / 2); ctx.lineTo(e, -h); ctx.lineTo(e + h * 1.3, 0); ctx.lineTo(e, h); ctx.lineTo(e, lw / 2); ctx.lineTo(r0, lw / 2); ctx.closePath();
-    ctx.stroke(); ctx.fill(); ctx.restore();
   }
 }
 
