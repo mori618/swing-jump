@@ -84,7 +84,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
     const best = Math.floor(Math.max(before, r.dist));
     last = { run, dist, earn, isNew, plain, look: save.data.look, img: game.r.img, note: isNew ? 'ベスト更新' : `ベスト ${num(best)}m` };
     $('rSay').textContent = `${num(dist)}m。${last.note}。コイン ${earn}`;
-    Share.make({ ...last, note: plain ? '強化なし' : `強化 ${UPGRADES.reduce((a, u) => a + save.lv(u.id), 0)}` });
+    Share.make({ ...last, note: plain ? '強化なし' : '強化あり' });
     sound.result(isNew);
     rankForm();
     show('result');
