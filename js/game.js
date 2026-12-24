@@ -12,7 +12,8 @@ class Game {
     this.running = false;
     this.fx = [];
     this.legT = 0;
-    this.flapAnim = 0;
+    this.held = false;  // こぐ・とぶなどのボタンを押している間
+    this.squash = 0;    // たい焼きの潰れぐあい（0〜1）
     this.emptySeat = { theta: 0, omega: 0 };
     this.shake = 0;
     this.lastZone = '';
@@ -48,6 +49,7 @@ class Game {
     this.world = new World(stats, (Date.now() ^ (this.save.data.plays * 2654435761)) >>> 0);
     this.fx = [];
     this.legT = 0;
+    this.held = false; this.squash = 0;
     this.airT = 0;
     this.finished = false;
     this.lastZone = '';
@@ -67,19 +69,23 @@ class Game {
   // ===== 入力 =====
   pressA() {
     const w = this.world; if (!this.running || !w) return;
+    this.held = true;
     if (w.phase === 'swing') w.setLegs(true);
     else if (w.phase === 'fly') w.flap();
   }
   releaseA() {
+    this.held = false;
     const w = this.world; if (!this.running || !w) return;
     if (w.phase === 'swing') w.setLegs(false);
   }
   pressB() {
     const w = this.world; if (!this.running || !w) return;
+    this.held = true;
     if (w.phase === 'swing') w.launch();
     else if (w.phase === 'fly') w.setGlide(true);
   }
   releaseB() {
+    this.held = false;
     const w = this.world; if (!w) return;
     w.setGlide(false);
   }
@@ -116,13 +122,6 @@ class Game {
       switch (e.type) {
         case 'pump': {
           const sp = w.seatPos();
-          const col = e.grade === 'PERFECT' ? '#ffe14d' : e.grade === 'GOOD' ? '#ffffff' : '#ff9b8a';
-          const word = { PERFECT: 'ぴったり', GOOD: 'いい感じ', MISS: 'ずれた' }[e.grade];
-          const label = e.grade === 'PERFECT' && e.combo > 1 ? `${word} ${e.combo}` : word;
-          this.fx = this.fx.filter(f => !f.pumpText);
-          this.text(W / 2, W > H ? H * 0.25 : Math.max(H * 0.25, 176), label, col, e.grade === 'PERFECT' ? 30 + Math.min(e.combo, 8) : 24, true);
-          this.fx[this.fx.length - 1].pumpText = true;
-          if (e.grade !== 'MISS') this.ringFx(sp.x, sp.y + 0.5, col, 1.2);
           if (e.grade === 'PERFECT') this.burst(sp.x, sp.y + 0.5, '#ffe14d', 8 + Math.min(e.combo, 8) * 2, 3, 3);
           sound.pump(e.grade, e.combo);
           if (navigator.vibrate && e.grade === 'PERFECT') navigator.vibrate(12);
@@ -144,7 +143,6 @@ class Game {
           break;
         }
         case 'flap':
-          this.flapAnim = 1;
           this.burst(w.p.x, w.p.y - 0.4, 'rgba(255,255,255,0.9)', 8, 3, 3);
           sound.flap();
           this._setButtons();
@@ -243,7 +241,7 @@ class Game {
     this._handleEvents();
 
     this.legT += ((w.legsBent ? 1 : 0) - this.legT) * Math.min(1, dt * 18);
-    this.flapAnim = Math.max(0, this.flapAnim - dt * 2.5);
+    this.squash += ((this.held ? 1 : 0) - this.squash) * Math.min(1, dt * 18);
     if (w.phase !== 'swing') this.airT += dt;
 
     // 空になったブランコは揺れ続けて止まる

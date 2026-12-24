@@ -439,6 +439,9 @@ class Renderer {
     }
   }
 
+  /** 押している間の潰れ。上下を縮めて、横へ少し広げる */
+  _squash(q) { this.ctx.scale(1 + q * 0.1, 1 - q * 0.2); }
+
   _swing(w, game) {
     const ctx = this.ctx, ppm = this.cam.ppm;
     const px = this.sx(0), py = this.sy(CFG.pivotY);
@@ -451,7 +454,10 @@ class Renderer {
       // 押している間は前かがみ、離すと体を反らす（たい焼きの足のかわり）
       const size = this.fishSize();
       ctx.translate(0, L); ctx.rotate(lerp(-0.24, 0.22, game.legT));
-      Art.fish(ctx, this.img, 0, -size * 0.36 - 0.05 * ppm, size);
+      // 押している間は、板に乗ったまま上下に潰れる
+      const base = -0.05 * ppm;
+      ctx.save(); ctx.translate(0, base); this._squash(game.squash);
+      Art.fish(ctx, this.img, 0, -size * 0.36, size); ctx.restore();
       Art.plank(ctx, 0, 0, size * 0.92, Math.max(6, 0.24 * ppm));
     } else Art.plank(ctx, 0, L, FISH_M * 0.92 * ppm, Math.max(5, 0.24 * ppm));
     ctx.restore();
@@ -472,10 +478,9 @@ class Renderer {
     }
     const gliding = w.gliding && w.glideLeft > 0 && w.phase === 'fly';
     if (gliding && p.vy <= 0) Art.glider(ctx, X, Y - size * 0.62, size * 1.2);
-    // はばたいた瞬間は、体を上下にのばす
-    const f = game.flapAnim, tilt = gliding ? 0.06 : w.phase === 'fly' ? p.rot : w.phase === 'done' ? 0 : 0.2 * Math.min(1, Math.abs(p.vx) / 3);
-    ctx.save(); ctx.translate(X, Y); ctx.scale(1 - f * 0.12, 1 + f * 0.18);
-    Art.fish(ctx, this.img, 0, 0, size, tilt); ctx.restore();
+    const tilt = gliding ? 0.06 : w.phase === 'fly' ? p.rot : w.phase === 'done' ? 0 : 0.2 * Math.min(1, Math.abs(p.vx) / 3);
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(tilt); this._squash(game.squash);
+    Art.fish(ctx, this.img, 0, 0, size); ctx.restore();
   }
 
   /** back=true は風の線だけ（たい焼きの後ろに描く） */
