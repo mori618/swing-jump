@@ -18,7 +18,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
 
   // ===== 画面の切りかえ =====
   const screens = ['title', 'shop', 'result', 'rank', 'pick', 'confirm'];
-  let home = 'title';   // きょうか・ランキング・えらぶ画面から「もどる」で帰る画面（title か result）
+  let home = 'title';   // 強化・ランキング・えらぶ画面から「もどる」で帰る画面（title か result）
   function show(name) {
     for (const s of screens) $(s).classList.toggle('hidden', s !== name);
     const playing = name === null;
@@ -52,10 +52,17 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
     Scene.result(g, W, H, { ...last, ...s, top: safeTop + (w ? 78 : 84), wide: w });
   }
 
+  /** 買える強化があるときは、「強化する」のボタンを木の色にする */
+  function markShop() {
+    const can = UPGRADES.some(u => save.lv(u.id) < u.max && save.coins >= upgradeCost(u, save.lv(u.id)));
+    for (const id of ['btnShop', 'btnResultShop']) $(id).classList.toggle('can', can);
+  }
+
   // ===== タイトル =====
   function refreshTitle() {
     $('tBest').textContent = `ベスト ${num(save.bestNow)}m${save.data.off && save.owned ? '（強化なし）' : ''}`;
     $('tCoins').textContent = num(save.coins);
+    markShop();
     $('btnSound').classList.toggle('mute', !!save.data.muted);
     $('btnSound').setAttribute('aria-pressed', String(!save.data.muted));
   }
@@ -86,7 +93,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
     $('rSay').textContent = `${num(dist)}m。${last.note}。コイン ${earn}`;
     Share.make({ ...last, note: plain ? '強化なし' : '強化あり' });
     sound.result(isNew);
-    rankForm();
+    rankForm(); markShop();
     show('result');
   }
 
@@ -139,7 +146,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
   }
   const openMine = () => openRank((home === 'result' && last ? last.plain : save.plain) ? 'base' : 'up');
 
-  // ===== きょうか =====
+  // ===== 強化 =====
   function renderShop() {
     $('sCoins').textContent = num(save.coins);
     $('useRow').classList.toggle('hidden', !save.owned);
@@ -158,7 +165,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
       btn.type = 'button'; btn.className = 'buy';
       if (maxed) { btn.textContent = '最大'; btn.disabled = true; }
       else {
-        btn.innerHTML = `<i class="coin"></i>${num(cost)}`;
+        btn.innerHTML = `<b>強化する</b><span><i class="coin"></i>${num(cost)}</span>`;
         btn.setAttribute('aria-label', `${u.name}を強化 コイン${cost}`);
         btn.disabled = save.coins < cost;
         btn.addEventListener('click', () => {

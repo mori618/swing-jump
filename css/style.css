@@ -51,7 +51,11 @@ button { cursor: pointer; }
 .sub:disabled { opacity: .5; }
 .white { height: 42px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 15px; padding: 0 16px; white-space: nowrap; }
 .white:active { background: #ece6da; }
-.sub .coin { margin-left: 8px; }
+/* 強化のボタン。買える強化があるときだけ木の色 */
+.row > .grow { flex: 1.9; } .row > .grow, .row > .grow + .sub { height: 60px; }
+.grow { font-size: 22px; border-radius: 20px; }
+.grow.can { background: var(--wood); } .grow.can:active { background: #a5642c; }
+.again { display: flex; gap: 10px; } .again .go { flex: 1.35; width: auto; } .again .grow { flex: 1; height: auto; }
 .row { display: flex; gap: 10px; margin-top: 12px; }
 .row > .sub { flex: 1; }
 .menu { position: absolute; left: var(--side); right: var(--side); bottom: var(--low); }
@@ -69,7 +73,7 @@ button { cursor: pointer; }
 .turn svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 #pickOpen { position: absolute; transform: translateX(-50%); height: 46px; font-size: 17px; padding: 0 20px; }
 .rule { font-size: 18px; text-align: center; }
-.best { font-size: 15px; text-align: center; margin: 6px 0 14px; }
+.best { font-size: 16px; display: flex; justify-content: center; align-items: center; gap: 22px; margin: 6px 0 12px; }
 
 /* 終わり */
 .form { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -100,13 +104,14 @@ button { cursor: pointer; }
 .switch input:focus-visible + i { outline: 3px solid #fff; }
 .list { padding: 8px 24px; }
 .list.off .up { opacity: .45; }
-.up { display: flex; align-items: center; gap: 12px; padding: 11px 0; }
+.up { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
 .up > div { flex: 1; min-width: 0; }
 .up b { display: block; font-size: 18px; line-height: 1.3; }
 .up p { font-size: 13px; line-height: 1.5; color: #dcefcf; }
 .pips { display: flex; gap: 4px; margin: 4px 0; }
 .pips i { width: 16px; height: 8px; border-radius: 4px; background: #1f4f1f; } .pips .on { background: #ffd24a; }
-.buy { flex: none; width: 100px; height: 48px; border-radius: 14px; background: var(--wood); font-size: 17px; font-variant-numeric: tabular-nums; }
+.buy { flex: none; width: 118px; height: 62px; border-radius: 16px; background: var(--wood); font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.buy b, .buy span { display: block; } .buy b { font-size: 19px; } .buy .coin { width: 18px; height: 18px; margin-right: 5px; }
 .buy:active { background: #a5642c; }
 .buy:disabled { background: #1f4f1f; color: #a9cc9b; cursor: default; }
 .buy:disabled .coin { opacity: .6; }
@@ -147,6 +152,7 @@ button { cursor: pointer; }
 @media (max-width: 360px) {
   .hud-board { min-width: 176px; font-size: 40px; padding: 0 12px; } .hud-side { font-size: 15px; }
   .air { font-size: 15px; gap: 14px; } .form .sub { font-size: 13px; padding: 0 10px; } .rule { font-size: 16px; }
+  .grow { font-size: 20px; } .buy { width: 104px; } .buy b { font-size: 17px; }
   .ranks img { width: 38px; height: 38px; } .ranks .no { width: 28px; } .picks { padding: 12px; gap: 4px; } .picks img { width: 62px; height: 62px; }
 }
 /* 横画面: 左に絵、右に操作 */

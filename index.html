@@ -46,9 +46,9 @@
       <button id="pickOpen" class="white" type="button">たい焼きをえらぶ</button>
       <div class="menu" id="titleMenu">
         <p class="rule">前のはしで押して、後ろのはしで離す</p>
-        <p class="best" id="tBest"></p>
+        <p class="best"><span id="tBest"></span><span class="purse"><i class="coin"></i><span id="tCoins">0</span></span></p>
         <button id="btnPlay" class="go" type="button">スタート</button>
-        <div class="row"><button id="btnShop" class="sub" type="button">きょうか<i class="coin"></i><span id="tCoins">0</span></button><button id="btnRank" class="sub" type="button">ランキング</button></div>
+        <div class="row"><button id="btnShop" class="sub grow" type="button">強化する</button><button id="btnRank" class="sub" type="button">ランキング</button></div>
       </div>
     </section>
 
@@ -60,14 +60,14 @@
       <div class="menu" id="resultMenu">
         <div class="form hidden" id="rankForm"><input id="rankName" maxlength="10" placeholder="ニックネーム" autocomplete="nickname" enterkeyhint="send"><button class="sub" id="rankSend" type="button">ランキングに送る</button></div>
         <p class="msg" id="rankMsg"></p>
-        <button id="btnRetry" class="go" type="button">もう一回</button>
-        <div class="row"><button id="btnResultShop" class="sub" type="button">きょうか</button><button id="btnResultPick" class="sub" type="button">たい焼き</button><button id="btnResultRank" class="sub" type="button">ランキング</button></div>
+        <div class="again"><button id="btnRetry" class="go" type="button">もう一回</button><button id="btnResultShop" class="sub grow" type="button">強化する</button></div>
+        <div class="row"><button id="btnResultPick" class="sub" type="button">たい焼き</button><button id="btnResultRank" class="sub" type="button">ランキング</button></div>
       </div>
     </section>
 
-    <!-- きょうか -->
+    <!-- 強化 -->
     <section id="shop" class="screen page hidden">
-      <header class="head"><h2>きょうか</h2><div class="have"><i class="coin"></i><span id="sCoins">0</span></div></header>
+      <header class="head"><h2>強化</h2><div class="have"><i class="coin"></i><span id="sCoins">0</span></div></header>
       <div class="deep">
         <label class="switch hidden" id="useRow"><span>強化を使う</span><input type="checkbox" role="switch" id="useUp"><i></i></label>
         <div id="shopList" class="list scroll"></div>
