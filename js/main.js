@@ -160,7 +160,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
       row.className = 'up';
       const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
       row.innerHTML = `<div><b>${u.name}</b><div class="pips" role="img" aria-label="レベル ${lv} / ${u.max}">${pips}</div>
-        <p>${u.label} ${u.val(lv)}${maxed ? '' : `→${u.val(lv + 1)}`}</p></div>`;
+        <p>${u.label} <span>${u.val(lv)}${maxed ? '' : `→${u.val(lv + 1)}`}</span></p></div>`;
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'buy';
       if (maxed) { btn.textContent = '最大'; btn.disabled = true; }
