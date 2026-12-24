@@ -189,12 +189,12 @@ const Scene = {
     g.font = `900 ${fs}px ${FONT}`; const nw = g.measureText(num).width; g.font = `900 ${fs * 0.45}px ${FONT}`; const mw = g.measureText('m').width;
     const x0 = cx - (nw + mw + 4) / 2, ny = by + bh * 0.57;
     Art.text(g, num, x0, ny, fs, '#fff3d6', { align: 'left' }); Art.text(g, 'm', x0 + nw + 4, ny, fs * 0.45, '#fff3d6', { align: 'left' });
-    const ry = by + bh * 0.85, rs = 19 * s;
+    const ry = by + bh * 0.85, rs = Math.max(14, 19 * s);
     if (o.earn == null) Art.text(g, o.note, cx, ry, rs, '#ffe08a');
     else {
       Art.text(g, o.note, cx - bw * 0.42, ry, rs, o.isNew ? '#ffe08a' : '#fff3d6', { align: 'left' });
       Art.text(g, `+${o.earn.toLocaleString('en-US')}`, cx + bw * 0.42, ry, rs, '#fff3d6', { align: 'right' });
-      Art.coin(g, cx + bw * 0.42 - g.measureText(`+${o.earn.toLocaleString('en-US')}`).width - 18 * s, ry - rs * 0.36, 11 * s);
+      Art.coin(g, cx + bw * 0.42 - g.measureText(`+${o.earn.toLocaleString('en-US')}`).width - rs * 0.95, ry - rs * 0.36, rs * 0.58);
     }
     Art.grass(g, W, H, yG);
   },

@@ -97,6 +97,8 @@ class Game {
 
   // ===== 演出 =====
   text(x, y, text, color = '#fff', size = 22, screen = false) {
+    // 出たばかりの言葉と重ならないように、すぐ上にずらす
+    if (!screen) for (const f of this.fx) if (f.kind === 'text' && !f.screen && f.life > 0.6 && Math.abs(f.x - x) < 5 && Math.abs(f.y - y) < 1.4) y = f.y + 1.5;
     this.fx.push({ kind: 'text', x, y, text, color, size, life: 1.1, max: 1.1, screen });
   }
   burst(x, y, color, n = 10, spd = 4, size = 4) {
@@ -117,7 +119,7 @@ class Game {
           const word = { PERFECT: 'ぴったり', GOOD: 'いい感じ', MISS: 'ずれた' }[e.grade];
           const label = e.grade === 'PERFECT' && e.combo > 1 ? `${word} ${e.combo}` : word;
           this.fx = this.fx.filter(f => !f.pumpText);
-          this.text(W / 2, H * 0.25, label, col, e.grade === 'PERFECT' ? 30 + Math.min(e.combo, 8) : 24, true);
+          this.text(W / 2, W > H ? H * 0.25 : Math.max(H * 0.25, 176), label, col, e.grade === 'PERFECT' ? 30 + Math.min(e.combo, 8) : 24, true);
           this.fx[this.fx.length - 1].pumpText = true;
           if (e.grade !== 'MISS') this.ringFx(sp.x, sp.y + 0.5, col, 1.2);
           if (e.grade === 'PERFECT') this.burst(sp.x, sp.y + 0.5, '#ffe14d', 8 + Math.min(e.combo, 8) * 2, 3, 3);
@@ -126,7 +128,7 @@ class Game {
           break;
         }
         case 'timeUp':
-          this.text(W / 2, H * 0.28, 'タイムアップ', '#ffb27a', 28, true);
+          this.text(W / 2, W > H ? H * 0.28 : Math.max(H * 0.28, 190), 'タイムアップ', '#ffb27a', 28, true);
           break;
         case 'launch': {
           const p = w.p;
