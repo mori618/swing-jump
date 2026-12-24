@@ -51,6 +51,7 @@ button { cursor: pointer; }
 .sub:disabled { opacity: .5; }
 .white { height: 42px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 15px; padding: 0 16px; white-space: nowrap; }
 .white:active { background: #ece6da; }
+.sub .coin { margin-left: 8px; }
 .row { display: flex; gap: 10px; margin-top: 12px; }
 .row > .sub { flex: 1; }
 .menu { position: absolute; left: var(--side); right: var(--side); bottom: var(--low); }
@@ -150,10 +151,11 @@ button { cursor: pointer; }
 /* 横画面: 左に絵、右に操作 */
 @media (orientation: landscape) and (max-height: 500px) {
   .menu:not(.mid) { left: auto; right: max(24px, env(safe-area-inset-right)); width: 320px; bottom: 50%; transform: translateY(50%); }
+  .menu:not(.mid) :is(.rule, .best, .msg), .ver { color: var(--ink); }
   #title .ver { right: max(24px, env(safe-area-inset-right)); }
   #result .tr { right: 368px; }
   .hud-row { align-items: flex-start; } .hud-board { height: 58px; font-size: 38px; line-height: 46px; min-width: 180px; }
-  #timerWrap { margin-top: 10px; max-width: 420px; } .air { margin-top: 8px; max-width: 420px; }
+  #timerWrap { margin-top: 10px; max-width: 290px; } .air { margin-top: 8px; max-width: 290px; }
   #controls { display: flex; justify-content: space-between; padding: 0 max(20px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(20px, env(safe-area-inset-left)); }
   .ctl { width: 150px; height: 84px; font-size: 23px; }
   .page { flex-direction: row; }

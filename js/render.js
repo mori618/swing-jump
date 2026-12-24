@@ -6,7 +6,7 @@
 
 const INK = '#2f170b';                 // 輪郭の色
 const FONT = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif';
-const FISH_M = 1.9;                    // たい焼きの絵の大きさ（m）。当たり判定は CFG.bodyR のまま
+const FISH_M = 1.65;                   // たい焼きの絵の大きさ（m）。当たり判定は CFG.bodyR のまま
 
 function lerp(a, b, t) { return a + (b - a) * t; }
 function parseColor(c) {
@@ -46,8 +46,11 @@ const Art = {
     for (const [a, b, c] of [[0, 0, 1], [1, 0.25, 0.78], [-1, 0.3, 0.7]]) {
       g.moveTo(x + a * r + c * r, y + b * r); g.arc(x + a * r, y + b * r, c * r, 0, Math.PI * 2);
     }
+    // 下のふち。重なりがすけて見えないように、丸と同じひとつの形にまとめて塗る
+    const q = r * 0.325, by = y + r * 0.675;
+    for (const ex of [x - r * 1.33, x + r * 1.43]) { g.moveTo(ex + q, by); g.arc(ex, by, q, 0, Math.PI * 2); }
+    g.rect(x - r * 1.33, by - q, r * 2.76, q * 2);
     g.fill();
-    roundRect(g, x - r * 1.65, y + r * 0.35, r * 3.4, r * 0.65, r * 0.32); g.fill();
   },
   trunk(g, x, w, y0, y1) {
     g.fillStyle = '#9a6238'; g.strokeStyle = INK; g.lineWidth = Math.max(2, w * 0.055); g.lineJoin = 'round';
@@ -273,7 +276,7 @@ class Renderer {
     const col = key => mix(z[key], (nz || z)[key]);
 
     // 空（高く上がるほど濃く）
-    const hFac = Math.min(1, Math.max(0, this.cam.y / 60));
+    const hFac = Math.min(1, Math.max(0, (this.cam.y - 18) / 60));
     Art.sky(ctx, W, H, lerpColor(mix(z.sky[0], (nz || z).sky[0]), '#1b2350', hFac * 0.6), mix(z.sky[1], (nz || z).sky[1]));
 
     // 星（宇宙・高高度）
@@ -302,6 +305,7 @@ class Renderer {
     this._tree(gy);
     this._objects(w, 0);
     this._swing(w, game);
+    this._fx(game, true);
     if (w.p) this._player(w, game);
     this._objects(w, 1);
     this._fx(game);
@@ -325,7 +329,7 @@ class Renderer {
     // 遠景
     layer(0.08, 150, 0, (i, x, by, r) => {
       ctx.fillStyle = z.far;
-      if (n === '公園' || n === '住宅街') Art.leaf(ctx, x + 60, by - 90 - r(1) * 170, 46 + r(2) * 26, z.far);
+      if (n === '公園' || n === '住宅街') { Art.leaf(ctx, x + 60, by - 105 - r(1) * 60, 50 + r(2) * 26, z.far); fillDown(x - 1, by - 100, 152); }
       else if (n === '海辺') { ctx.fillRect(x - 1, by - 120, 152, 1000); if (r(1) > 0.6) { ctx.beginPath(); ctx.ellipse(x + 70, by - 120, 70, 26, 0, Math.PI, 0); ctx.fill(); } }
       else if (n === '山') { ctx.beginPath(); ctx.moveTo(x - 90, by + 20); ctx.lineTo(x + 75, by - 190 - r(1) * 90); ctx.lineTo(x + 240, by + 20); ctx.fill(); fillDown(x - 1, by + 18, 152); }
       else if (n === '雲の上') { ctx.beginPath(); ctx.arc(x + 70, by - 80 - r(1) * 30, 70 + r(2) * 24, 0, Math.PI * 2); ctx.fill(); fillDown(x - 1, by - 80, 152); }
@@ -474,9 +478,11 @@ class Renderer {
     Art.fish(ctx, this.img, 0, 0, size, tilt); ctx.restore();
   }
 
-  _fx(game) {
+  /** back=true は風の線だけ（たい焼きの後ろに描く） */
+  _fx(game, back = false) {
     const ctx = this.ctx, s = this.cam.ppm;
     for (const f of game.fx) {
+      if ((f.kind === 'line') !== back) continue;
       const X = this.sx(f.x), Y = this.sy(f.y);
       const a = Math.max(0, f.life / f.max);
       if (f.kind === 'dot') {
@@ -488,7 +494,7 @@ class Renderer {
       } else if (f.kind === 'text') {
         ctx.globalAlpha = Math.min(1, a * 2);
         const yy = f.screen ? f.y - (1 - a) * 30 : Y - (1 - a) * 40;
-        const xx = f.screen ? f.x : clamp(X, 70, this.W - 70);
+        const half = f.text.length * f.size * 0.5 + 12, xx = f.screen ? f.x : clamp(X, half, this.W - half);
         Art.text(ctx, f.text, xx, yy, f.size, f.color);
       } else if (f.kind === 'line') {
         ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.globalAlpha = a; ctx.lineWidth = 4; ctx.lineCap = 'round';
