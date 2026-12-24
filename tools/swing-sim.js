@@ -1,5 +1,5 @@
 // こぐ部分の確認: node tools/swing-sim.js
-// 上手な人・連打・押しっぱなし・何もしない で振れ幅がどう伸びるかを比べる
+// 上手な人・連打・押しっぱなし・何もしない で勢い（いちばん下での角速度）がどう伸びるかを比べる
 const { World } = require('./load')();
 const dt = 1 / 60;
 function run(policy, secs = 15) {
@@ -12,9 +12,9 @@ function run(policy, secs = 15) {
     w.events.length = 0;
     if (w.phase !== 'swing') break;
   }
-  return { ampDeg: Math.round(w.amplitude() * 180 / Math.PI), ...grades };
+  return { 勢い: +w.drive().toFixed(1), ...grades };
 }
-const nearApex = (w, lim) => w.swingRatio() < lim;
+const nearApex = (w, lim) => w.spinning ? Math.abs(Math.abs(w.theta) - Math.PI / 2) < lim * 2 : w.swingRatio() < lim;
 const policies = {
   上手: w => { if (!w.legsBent && w.theta > 0 && nearApex(w, 0.15)) w.setLegs(true); if (w.legsBent && w.theta < 0 && nearApex(w, 0.15)) w.setLegs(false); },
   そこそこ: w => { if (!w.legsBent && w.theta > 0 && nearApex(w, 0.38)) w.setLegs(true); if (w.legsBent && w.theta < 0 && nearApex(w, 0.38)) w.setLegs(false); },

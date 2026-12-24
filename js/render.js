@@ -209,6 +209,9 @@ class Renderer {
       const groundLine = (this.H * 0.5 - this.H * 0.7) / -tp; // y=0 を画面70%（ボタンの少し上）に置くための cam.y
       ty = Math.max(groundLine, p.y - (this.H * 0.1) / tp);
     }
+    // 飛んでいる間は動いたぶんだけ先に動かす（速くても画面の端へ置いていかれない）
+    if (world.phase !== 'swing' && this.lastT) { c.x += tx - this.lastT.x; c.y += ty - this.lastT.y; }
+    this.lastT = world.phase === 'swing' ? null : { x: tx, y: ty };
     const k = 1 - Math.pow(0.0005, dt);
     c.ppm += (tp - c.ppm) * Math.min(1, k * 0.9);
     c.x += (tx - c.x) * Math.min(1, k * 1.6);
@@ -229,11 +232,11 @@ class Renderer {
   draw(game) {
     const ctx = this.begin(), W = this.W, H = this.H, w = game.world;
 
-    // ゾーンの色（次の景色の手前8mで切り替える）
+    // ゾーンの色（次の景色の手前で切り替える。遠い景色ほど速く飛んでいるので、幅を広げる）
     const x = w.p ? w.p.x : 0;
     const z = zoneAt(x), nz = nextZone(x);
     let t = 0;
-    if (nz) t = Math.max(0, Math.min(1, (x - (nz.at - 8)) / 8));
+    if (nz) { const w = Math.max(8, nz.at * 0.05); t = Math.max(0, Math.min(1, (x - nz.at) / w + 1)); }
     const mix = (a, b) => nz && t > 0 ? lerpColor(a, b, t) : a;
     const col = key => mix(z[key], (nz || z)[key]);
 

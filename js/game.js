@@ -150,7 +150,7 @@ class Game {
     // 空になったブランコは揺れ続けて止まる
     if (w.phase !== 'swing') {
       const s = this.emptySeat;
-      s.omega += (-(CFG.g / CFG.ropeLen) * Math.sin(s.theta) - 0.4 * s.omega) * dt;
+      s.omega += (-SWING_K * Math.sin(s.theta) - 0.4 * s.omega) * dt;
       s.theta += s.omega * dt;
     }
 
