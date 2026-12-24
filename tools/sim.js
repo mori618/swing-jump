@@ -1,32 +1,44 @@
-// バランス確認用: node tools/sim.js
-const { World, makeStats, CFG } = require('./load')();
-function run(lvl, skill, seed, flapAI = true) {
-  const st = makeStats(id => lvl[id] || 0);
-  const w = new World(st, seed); const dt = 1 / 60;
-  let best = null, t = 0;
-  // スキル: skill=PERFECT率の目安。端の近くで押す
-  while (w.phase === 'swing' && t < 20) {
-    const r = w.swingRatio();
-    const towardApex = w.theta * w.omega > 0;
-    const lim = skill >= 1 ? 0.15 : 0.38;
-    if (!w.legsBent && w.theta > 0 && r < lim) w.setLegs(true);
-    if (w.legsBent && w.theta < 0 && r < lim) w.setLegs(false);
-    // 振れ幅が十分 & 前向きいい角度で飛ぶ
-    const pv = w.previewLaunch();
-    if (w.theta > 0 && w.amplitude() > CFG.maxAmp * 0.85 && pv.grade === 'PERFECT') w.launch();
-    w.step(dt); t += dt; w.events.length = 0;
-  }
-  let steps = 0;
-  while (w.phase !== 'done' && steps < 60 * 120) {
-    if (flapAI && w.phase === 'fly' && w.p.vy < -3 && w.p.y < 4) w.flap();
-    w.setGlide(w.phase === 'fly' && w.p.vy < 0);
-    w.step(dt); w.animate(dt); steps++; w.events.length = 0;
-  }
-  return { dist: w.distance, amp: w._amp, grade: w.launchGrade, maxY: w.maxY, picked: w.picked, swingT: t };
+// 記録の幅の確認用: node tools/sim.js [上手|ふつう|はじめて]
+// 1) 勢いごとの最高の距離  2) 人の操作のずれ（秒）をまねて、こいだ秒数ごとの距離
+const { World, CFG } = require('./load')();
+const K = CFG.swingG / CFG.ropeLen, dt = 1 / 120;
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.PI * 2 * Math.random());
+const at = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * q)];
+function fly(theta, drive) {
+  const w = new World(); w.theta = theta;
+  w.omega = Math.sqrt(Math.max(0, drive * drive - 2 * K * (1 - Math.cos(theta)))); w.launch();
+  let t = 0; while (w.phase !== 'done') { w.step(1 / 60); t += 1 / 60; }
+  return { m: w.distance, t };
 }
-const lvls = { zero: {}, mid: { pump: 2, jump: 4, flap: 2, bounce: 2, slide: 2, magnet: 1, glide: 1, luck: 1 }, max: { pump: 5, jump: 8, flap: 5, bounce: 5, slide: 5, magnet: 3, glide: 4, luck: 4 } };
-for (const [k, l] of Object.entries(lvls)) for (const sk of [0.5, 1]) {
-  const rs = []; for (let i = 0; i < 40; i++) rs.push(run(l, sk, i * 7919 + 1));
-  const d = rs.map(r => r.dist).sort((a, b) => a - b);
-  console.log(k, 'skill', sk, 'median', d[20].toFixed(0), 'p10', d[4].toFixed(0), 'p90', d[36].toFixed(0), 'swingT', (rs.reduce((a, r) => a + r.swingT, 0) / rs.length).toFixed(1), 'coins', (rs.reduce((a, r) => a + r.picked, 0) / rs.length).toFixed(1), 'maxY', (rs.reduce((a, r) => a + r.maxY, 0) / rs.length).toFixed(1));
+if (!process.argv[2]) for (const d of [4, 6.7, 9, 12, 16, 20, 25, 30, 35, CFG.maxDrive]) {
+  let best = { m: 0 }; for (let a = 15; a < 70; a++) { const r = fly(a * Math.PI / 180, d); if (r.m > best.m) best = r; }
+  console.log(`勢い${d}（1秒に約${(d / 6.28).toFixed(1)}回転） 最高${Math.round(best.m)}m 飛んでから止まるまで${best.t.toFixed(1)}秒`);
+}
+// 次に押す・離すのにちょうどいい時刻までの秒数
+function nextBest(w) {
+  const side = w.legsBent ? -1 : 1, c = new World(); c.theta = w.theta; c.omega = w.omega; c.legsBent = w.legsBent;
+  for (let u = 0; u < 4;) {
+    const th = c.theta, om = c.omega; c.step(dt); u += dt;
+    if (c.spinning ? th < side * Math.PI / 2 && c.theta >= side * Math.PI / 2 && Math.abs(c.theta - th) < 3
+      : Math.sign(om) !== Math.sign(c.omega) && Math.sign(c.theta) === side) return u;
+  }
+  return 4;
+}
+function play(sigma, secs, gap) {
+  const w = new World(); let t = 0, due = null, last = -9, turns = 0, first = null;
+  while (t < secs) {
+    if (due === null) due = Math.max(t + nextBest(w) + gauss() * sigma, last + gap);
+    if (t >= due) { w.setLegs(!w.legsBent); last = t; due = null; }
+    const a = w.theta; w.step(dt); t += dt;
+    if (a > 2 && w.theta < -2) { turns++; first ??= t; }
+  }
+  const drive = w.drive(), best = CFG.idealLaunchDeg * Math.PI / 180;
+  return { drive, turns, first, m: fly(best + gauss() * sigma * Math.sqrt(Math.max(1, drive * drive - 2 * K * 0.26)), drive).m };
+}
+for (const [name, sigma, gap] of [['上手', 0.03, 0.09], ['ふつう', 0.055, 0.12], ['はじめて', 0.1, 0.16]]) {
+  if (process.argv[2] && process.argv[2] !== name) continue;
+  for (const secs of [5, 10, 20]) {
+    const r = Array.from({ length: 40 }, () => play(sigma, secs, gap)), m = r.map(x => x.m);
+    console.log(`${name} ${secs}秒こぐ 1秒に${(at(r.map(x => x.drive), 0.5) / 6.28).toFixed(1)}回転 回った数${at(r.map(x => x.turns), 0.5)} 初回転${at(r.map(x => x.first ?? 99), 0.5).toFixed(1)}秒 距離（下1割/まんなか/上1割）${[0.1, 0.5, 0.9].map(q => Math.round(at(m, q))).join('/')}m`);
+  }
 }

@@ -3,115 +3,181 @@
  */
 'use strict';
 
+const VERSION = '2.0.0';   // 画面に出すバージョン番号。決めるのはここだけ
+
 (function () {
   const $ = id => document.getElementById(id);
+  const num = n => Math.floor(n).toLocaleString('en-US');
   const save = new Save();
   sound.setMuted(!!save.data.muted);
+  $('ver').textContent = VERSION;
+  if (document.fonts && document.fonts.load) document.fonts.load(`900 40px "Zen Maru Gothic"`, 'スウィングジャンプ').catch(() => {});
 
-  const screens = ['title', 'shop', 'result', 'confirm'];
+  const game = new Game($('game'), save, onFinish);
+  window.__game = game; // 動作確認用
+
+  // ===== 画面の切りかえ =====
+  const screens = ['title', 'result', 'rank', 'pick'];
+  let home = 'title';   // ランキング・えらぶ画面から「もどる」で帰る画面（title か result）
   function show(name) {
     for (const s of screens) $(s).classList.toggle('hidden', s !== name);
     const playing = name === null;
     $('hud').classList.toggle('hidden', !playing);
-    $('controls').classList.toggle('hidden', !playing);
+    if (!playing) $('controls').classList.add('hidden');
+    if (name === 'title' || name === 'result') home = name;
+    game.view = name === 'title' ? viewTitle : name === 'result' ? viewResult : playing ? null : (g, W, H) => Scene.plain(g, W, H);
+    for (const b of document.querySelectorAll('.start')) b.textContent = home === 'title' ? 'スタート' : 'もう一回';
   }
 
-  let shopReturn = 'title';
-  const game = new Game($('game'), save, onFinish);
-  window.__game = game; // 動作確認用
+  // 絵の下にくる操作の高さ。絵はその上の空いた所に描く
+  const wide = (W, H) => W > H && H <= 500;
+  let safeTop = 0;
+  const readSafe = () => { const v = getComputedStyle(document.querySelector('.tl')).top; safeTop = Math.max(0, (parseFloat(v) || 16) - 16); };
+  function spot(menu, W, H) {
+    if (wide(W, H)) return { w: W - 344, ground: H * 0.88 };
+    return { w: W, ground: menu.getBoundingClientRect().top - 14 };
+  }
+  function viewTitle(g, W, H, t) {
+    const s = spot($('titleMenu'), W, H), w = wide(W, H);
+    const p = Scene.title(g, W, H, { ...s, top: safeTop + (w ? 14 : 20), wide: w, img: game.r.img, t });
+    const put = (el, x, y) => { el.style.left = `${x}px`; el.style.top = `${y}px`; };
+    const gap = Math.min(p.cx - 34, p.half + 58);
+    put($('pickPrev'), p.cx - gap, p.fishY); put($('pickNext'), p.cx + gap, p.fishY);
+    put($('pickOpen'), p.cx, p.pillTop);
+  }
+  let last = null;   // 終わり画面に出している記録
+  function viewResult(g, W, H) {
+    if (!last) return;
+    const s = spot($('resultMenu'), W, H), w = wide(W, H);
+    Scene.result(g, W, H, { ...last, ...s, top: safeTop + (w ? 78 : 84), wide: w });
+  }
 
-  // タイトル背景用に待機中のブランコを出しておく
-  game.start(); game.stop();
-
+  // ===== タイトル =====
   function refreshTitle() {
-    $('tBest').textContent = Math.floor(save.best);
-    $('tCoins').textContent = save.coins;
-    $('btnSound').textContent = save.data.muted ? '音: OFF' : '音: ON';
+    $('tBest').textContent = `ベスト ${num(save.best)}m`;
+    $('btnSound').classList.toggle('mute', !!save.data.muted);
+    $('btnSound').setAttribute('aria-pressed', String(!save.data.muted));
+  }
+  function goTitle() {
+    dropRun(); refreshTitle(); show('title');
   }
 
+  // ===== 遊ぶ =====
+  let run = 0, token = null, waiting = false;
+  function dropRun() { run++; token = null; waiting = false; }
   function play() {
     sound.unlock();
     show(null);
     game.start();
+    // 遊びはじめに札をもらう。札が届く前に終わったときは、届いてから名前の入力を出す
+    const id = ++run; token = null; waiting = true;
+    const done = t => { if (id !== run) return; token = t; waiting = false; if (last && last.run === id) rankForm(); };
+    rankApi('start', { board: BOARD }).then(r => done(r.token || null), () => done(null));
   }
 
-  function onFinish(r) {
+  function onFinish(d) {
     game.stop();
-    const { earn, isNew } = save.record(r.dist, r.picked);
-    const d = Math.max(0, r.dist);
-    $('rDist').textContent = d.toFixed(1);
-    $('rNew').classList.toggle('hidden', !isNew);
-    $('rZone').textContent = `到達: ${zoneAt(d).name}`;
-    const gl = { PERFECT: 'ナイス角度', GOOD: 'いい角度', OK: 'ふつう', BACK: 'うしろ向き' }[r.launchGrade] || '-';
-    $('rLaunch').textContent = `${gl}（${Math.round(r.launchDeg)}度）`;
-    $('rHeight').textContent = `${r.maxY.toFixed(1)} m`;
-    $('rCombo').textContent = `${r.combo}`;
-    $('rPicked').textContent = `${r.picked} 枚`;
-    $('rEarn').textContent = earn;
-    const nz = nextZone(d);
-    $('rNext').textContent = nz ? `次のエリア「${nz.name}」まで あと ${Math.ceil(nz.at - d)} m` : '最果てに到達！';
+    const isNew = save.record(d), dist = Math.floor(Math.max(0, d));
+    last = { run, dist, isNew, look: save.data.look, img: game.r.img, note: isNew ? 'ベスト更新' : `ベスト ${num(save.best)}m` };
+    $('rSay').textContent = `${num(dist)}m。${last.note}`;
+    Share.make({ ...last, note: '' });
     sound.result(isNew);
+    rankForm();
     show('result');
   }
 
-  function renderShop() {
-    $('sCoins').textContent = save.coins;
-    const list = $('shopList');
-    list.innerHTML = '';
-    for (const u of UPGRADES) {
-      const lv = save.lv(u.id);
-      const maxed = lv >= u.max;
-      const cost = maxed ? 0 : upgradeCost(u, lv);
-      const row = document.createElement('div');
-      row.className = 'up-row';
-      const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-      row.innerHTML = `
-        <div class="up-info">
-          <div class="up-name">${u.name}<span class="up-lv">Lv ${lv}</span></div>
-          <div class="up-pips">${pips}</div>
-          <div class="up-desc">${u.label} <b>${u.val(lv)}</b>${maxed ? '' : `<span class="up-next"> → ${u.val(lv + 1)}</span>`}</div>
-        </div>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'up-btn';
-      if (maxed) { btn.textContent = 'MAX'; btn.disabled = true; }
-      else {
-        btn.innerHTML = `<small>コイン</small>${cost}`;
-        if (save.coins < cost) btn.classList.add('poor');
-        btn.addEventListener('click', () => {
-          sound.unlock();
-          if (save.buy(u)) { sound.buy(); renderShop(); }
-          else sound.click();
-        });
-      }
-      row.appendChild(btn);
-      list.appendChild(row);
+  // ===== ランキングに送る =====
+  function rankForm() {
+    const ok = token && last.dist > 0;
+    $('rankForm').classList.toggle('hidden', !ok);
+    $('rankMsg').textContent = ok || waiting || last.dist <= 0 ? '' : 'ランキングにつながりませんでした';
+    if (ok) { $('rankName').value = save.data.name || ''; $('rankSend').disabled = false; }
+  }
+  async function send() {
+    const btn = $('rankSend'), msg = $('rankMsg'), id = run;
+    if (!token || btn.disabled) return;
+    const name = $('rankName').value.trim();
+    btn.disabled = true; msg.textContent = '送っています…';
+    save.data.name = name; save.write();
+    try {
+      const r = await rankApi('submit', { token, name, score: last.dist, look: last.look });
+      if (id !== run) return;   // 返事を待つ間に次の回を始めていたら何もしない
+      token = null;
+      $('rankForm').classList.add('hidden');
+      msg.textContent = r.rank <= 10 ? `${r.rank}位に入りました！` : `${r.rank}位でした`;
+      if ($('result').classList.contains('hidden')) return;   // 待つ間にほかの画面を開いていたら、そのまま
+      const top = r.top || [];
+      view++; show('rank'); $('rankScrMsg').textContent = msg.textContent;
+      // 同じ距離の人がいるときは、あとから送った自分がいちばん下に並ぶ
+      drawRank($('rankList'), top, top.map(t => t.score === last.dist && t.name === r.name).lastIndexOf(true));
+    } catch (e) {
+      if (id !== run) return;
+      btn.disabled = false;
+      msg.textContent = e.code === 'bad_time' ? 'この記録は送れませんでした' : '送れませんでした。もういちど押してみてください';
     }
   }
 
-  function openShop(from) {
-    shopReturn = from;
-    renderShop();
-    show('shop');
+  // ===== ランキングの画面 =====
+  let view = 0;
+  async function openRank() {
+    const id = ++view, msg = $('rankScrMsg'), list = $('rankList');   // 開きなおしたあとに届いた古い返事は捨てる
+    list.innerHTML = ''; msg.textContent = '読みこんでいます…'; show('rank');
+    try {
+      const r = await rankApi('top?board=' + encodeURIComponent(BOARD));
+      if (id !== view) return;
+      msg.textContent = (r.top || []).length ? '' : 'まだ記録がありません';
+      drawRank(list, r.top || []);
+    } catch (e) { if (id === view) msg.textContent = 'ランキングにつながりませんでした'; }
+  }
+
+  // ===== たい焼きをえらぶ =====
+  const imgs = {};
+  function load(id) {
+    if (!imgs[id]) { imgs[id] = new Image(); imgs[id].src = lookSrc(id); }
+    return imgs[id];
+  }
+  const next = d => LOOKS[(LOOKS.indexOf(save.data.look) + d + LOOKS.length) % LOOKS.length];
+  function setLook(id) {
+    save.data.look = id; save.write();
+    // 読みこめてから差しかえる。読みこめないときは前の絵のまま
+    const im = load(id), use = () => { if (save.data.look === id) game.r.img = im; };
+    if (im.complete && im.naturalWidth) use(); else im.addEventListener('load', use, { once: true });
+    $('pickFish').src = lookSrc(id);
+    for (const b of $('pickList').children) b.setAttribute('aria-pressed', String(b.dataset.look === id));
+    load(next(1)); load(next(-1));   // 左右のボタンですぐ替わるように、となりを先に読む
+  }
+  function openPick() {
+    const list = $('pickList');
+    if (!list.children.length) LOOKS.forEach((id, i) => {
+      const b = document.createElement('button'), im = document.createElement('img');
+      b.type = 'button'; b.dataset.look = id; b.setAttribute('aria-label', `たい焼き ${i + 1}`); b.setAttribute('aria-pressed', String(id === save.data.look));
+      im.alt = ''; im.src = lookSrc(id); b.appendChild(im); b.addEventListener('click', () => setLook(id)); list.appendChild(b);
+    });
+    show('pick');
+    const on = list.querySelector('[aria-pressed=true]');
+    if (on) list.scrollTop = on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
   }
 
   // ===== ボタン =====
-  $('btnPlay').addEventListener('click', play);
-  $('btnShop').addEventListener('click', () => { sound.unlock(); openShop('title'); });
-  $('btnShopBack').addEventListener('click', () => {
-    if (shopReturn === 'result') show('result');
-    else { refreshTitle(); show('title'); }
-  });
-  $('btnRetry').addEventListener('click', play);
-  $('btnResultShop').addEventListener('click', () => openShop('result'));
-  $('btnResultTitle').addEventListener('click', () => { refreshTitle(); game.start(); game.stop(); show('title'); });
-  $('btnSound').addEventListener('click', () => {
+  const on = (id, fn) => $(id).addEventListener('click', fn);
+  on('btnPlay', play); on('btnRetry', play);
+  on('btnRank', openRank); on('btnResultRank', openRank);
+  on('pickOpen', openPick); on('btnResultPick', openPick);
+  on('pickPrev', () => setLook(next(-1))); on('pickNext', () => setLook(next(1)));
+  on('btnResultTitle', goTitle);
+  on('btnShare', () => Share.go());
+  if (!Share.can) $('btnShare').textContent = '結果を保存';
+  for (const b of document.querySelectorAll('.start')) b.addEventListener('click', play);
+  for (const b of document.querySelectorAll('.back')) b.addEventListener('click', () => { view++; refreshTitle(); show(home); });
+  on('btnSound', () => {
     save.data.muted = !save.data.muted; save.write();
     sound.unlock(); sound.setMuted(save.data.muted); refreshTitle();
   });
-  $('btnReset').addEventListener('click', () => show('confirm'));
-  $('btnResetNo').addEventListener('click', () => openShop(shopReturn));
-  $('btnResetOk').addEventListener('click', () => { save.reset(); refreshTitle(); show('title'); });
+  on('rankSend', send);
+  $('rankName').addEventListener('keydown', e => {   // 変換を決める Enter では送らない
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) send();
+  });
 
   // 操作ボタンは pointerdown で即反応させる
   function bindHold(el, down, up) {
@@ -122,16 +188,16 @@
       try { el.setPointerCapture(e.pointerId); } catch (_) { /* 古い端末 */ }
       down();
     });
-    const end = e => { el.classList.remove('pressed'); if (up) up(); };
+    const end = () => { el.classList.remove('pressed'); if (up) up(); };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   bindHold($('btnA'), () => game.pressA(), () => game.releaseA());
-  bindHold($('btnB'), () => game.pressB(), () => game.releaseB());
+  bindHold($('btnB'), () => game.pressB());
 
-  // PC用キー: Space/F = こぐ・はばたく、J/Enter = とぶ・グライド
+  // PC用キー: Space/F = こぐ、J/Enter = とぶ
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (!game.running) return;
@@ -140,13 +206,15 @@
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'Space' || e.code === 'KeyF') game.releaseA();
-    if (e.code === 'KeyJ' || e.code === 'Enter') game.releaseB();
   });
 
   // スクロール・ダブルタップ拡大を防ぐ
-  document.addEventListener('touchmove', e => { if (e.target.closest('.shop-list')) return; e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.target.closest('.scroll')) return; e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', e => e.preventDefault());
 
+  window.addEventListener('resize', () => requestAnimationFrame(readSafe));
+  setLook(save.data.look);
   refreshTitle();
   show('title');
+  readSafe();
 })();

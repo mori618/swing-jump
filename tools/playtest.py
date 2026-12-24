@@ -10,7 +10,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 STATE_JS = """() => { const w = window.__game.world; const toward = w.theta * w.omega > 0;
   const tgt = toward ? w.apexCount + 1 : w.apexCount;
   return { r: w.swingRatio(), toward, can: tgt !== w.lastPumpApex, amp: w.amplitude(), phase: w.phase,
-           g: w.previewLaunch().grade, left: w.swingLeft, th: w.theta, bent: w.legsBent }; }"""
+           g: w.previewLaunch().grade, th: w.theta, bent: w.legsBent }; }"""
 
 async def main():
     os.makedirs(OUT, exist_ok=True)
@@ -22,11 +22,6 @@ async def main():
         pg.on('console', lambda m: errs.append('console:' + m.text) if m.type in ('error', 'warning') else None)
         url = 'file://' + os.path.join(ROOT, 'index.html')
         await pg.goto(url)
-        if os.environ.get('MAXLV'):
-            # 強化をすべて最大にした状態で確認する
-            await pg.evaluate("""() => { const lv = {}; for (const u of UPGRADES) lv[u.id] = u.max;
-              localStorage.setItem('swingjump_v2', JSON.stringify({ best: 0, coins: 0, lv, plays: 0, muted: true })); }""")
-            await pg.goto(url)
         await pg.wait_for_timeout(500)
         await pg.screenshot(path=f'{OUT}/1_title.png')
         await pg.click('#btnPlay')
@@ -59,17 +54,11 @@ async def main():
         for _ in range(400):
             if await pg.is_visible('#result'):
                 break
-            # 落ちてきたらはばたく・グライドする
-            await pg.evaluate("""() => { const g = window.__game, w = g.world; if (w.phase !== 'fly') return;
-              if (w.p.vy < -4 && w.p.y < 5) g.pressA(); if (w.p.vy < 0) g.pressB(); else g.releaseB(); }""")
             if n < 4 and _ % 15 == 14:
                 await pg.screenshot(path=f'{OUT}/4_fly_{n}.png'); n += 1
             await pg.wait_for_timeout(250)
         await pg.wait_for_timeout(400)
         await pg.screenshot(path=f'{OUT}/5_result.png')
-        await pg.click('#btnResultShop')
-        await pg.wait_for_timeout(300)
-        await pg.screenshot(path=f'{OUT}/6_shop.png')
         print('errors:', errs)
         await b.close()
 
