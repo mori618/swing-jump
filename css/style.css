@@ -77,6 +77,8 @@ h2 { font-size: 22px; font-weight: 900; }
   border: 2px solid #4a5f9e; font-size: 14px; color: #c8d3f5; }
 .small-btn.danger { border-color: #8a3a48; color: #f0a0aa; }
 
+.version { margin-top: 12px; font-size: 12px; color: #c8d3f5; }
+
 .howto { text-align: left; margin: 16px 4px 0; padding-left: 22px; font-size: 14px; line-height: 1.75; color: #d7def5; }
 .howto b { color: #ffd24a; }
 
