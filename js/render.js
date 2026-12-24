@@ -281,7 +281,7 @@ class Renderer {
     ctx.globalAlpha = alpha;
     const rnd = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
     const layer = (par, step, base, fn) => {
-      const off = this.cam.x * 56 * par, by = H * 0.7 + (this.cam.y - 2.6) * 56 * par * 0.35 + base;
+      const off = this.cam.x * 56 * par, by = H * 0.7 + (this.cam.y - 2.6) * 56 * par * 0.8 + base;
       if (by > H + 260) return;
       const start = Math.floor(off / step) - 1;
       for (let i = start; i < start + W / step + 3; i++) fn(i, i * step - off, by, k => rnd(i, k));
