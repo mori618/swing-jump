@@ -14,6 +14,8 @@ class Sound {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    // 裏で流している YouTube などを止めないよう、ほかの音と混ざる種類にする（iPhone はマナーモードだと鳴らない）
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* 対応していないブラウザ */ }
     this.ctx = new AC();
     this.master = this.ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.5;

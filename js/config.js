@@ -65,12 +65,12 @@ function upgradeCost(u, lv) { return Math.round(u.base * Math.pow(u.grow, lv) / 
 
 /** ゾーン（距離で背景が変わる） */
 const ZONES = [
-  { at: 0,    name: '公園',     sky: ['#7ec8f2', '#cdeefc'], far: '#8fc7a8', near: '#5fae7c', ground: '#7a5a3c', grass: '#6bbf59' },
-  { at: 80,   name: '住宅街',   sky: ['#6fb7ea', '#d8ecf8'], far: '#9fb6c9', near: '#d98b5f', ground: '#6e6259', grass: '#8bbf62' },
-  { at: 250,  name: '海辺',     sky: ['#4fb3e8', '#bdf0f4'], far: '#3a9fd0', near: '#f0d58c', ground: '#d9b878', grass: '#e8cf8f' },
-  { at: 600,  name: '山',       sky: ['#f2a66e', '#fbe0b0'], far: '#8b7fb0', near: '#4f7a5c', ground: '#5b4a3b', grass: '#5f8f4c' },
-  { at: 1200, name: '雲の上',   sky: ['#5b6fd6', '#f2c7e0'], far: '#f6e6f2', near: '#e9d4ee', ground: '#bba6d6', grass: '#f4eaf7' },
-  { at: 2500, name: '宇宙',     sky: ['#0c1030', '#2b2560'], far: '#3d3a7a', near: '#55509a', ground: '#4a4560', grass: '#8f87c9' },
+  { at: 0,    name: '公園',     sky: ['#bfe3dc', '#f3f3cf'], far: '#d3e8bd', near: '#8fc77a', ground: '#4a9441', grass: '#5fa84c', mark: '#ffffff' },
+  { at: 80,   name: '住宅街',   sky: ['#a9d8ea', '#f4efd6'], far: '#c3dcc0', near: '#d99a6c', ground: '#5c8f4a', grass: '#77ad58', mark: '#ffffff' },
+  { at: 250,  name: '海辺',     sky: ['#8fd0ea', '#e6f6ee'], far: '#a5d9e6', near: '#5fb4d6', ground: '#e3c383', grass: '#f0dfae', mark: '#6b4a1e' },
+  { at: 600,  name: '山',       sky: ['#f3b98a', '#fbe6c0'], far: '#dbb4a4', near: '#8a9f70', ground: '#5f7f47', grass: '#7ba05a', mark: '#ffffff' },
+  { at: 1200, name: '雲の上',   sky: ['#8fa3e6', '#f7d9e6'], far: '#dcd0ef', near: '#f4edfa', ground: '#d9cdee', grass: '#ffffff', mark: '#54467e' },
+  { at: 2500, name: '宇宙',     sky: ['#141a44', '#3a3a86'], far: '#2b3070', near: '#4b4f9c', ground: '#3a3d80', grass: '#8f92d6', mark: '#ffffff' },
 ];
 
 function zoneAt(x) {

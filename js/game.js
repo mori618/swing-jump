@@ -18,6 +18,8 @@ class Game {
     this.lastZone = '';
     this.zoneTimer = 0;
     this.last = 0;
+    this.airT = 0;
+    this.view = null;   // タイトルなど、ゲーム以外の画面を描く関数（null ならゲームを描く）
 
     this.el = {
       dist: document.getElementById('hudDist'),
@@ -42,14 +44,15 @@ class Game {
   }
 
   start() {
-    const stats = makeStats(id => this.save.lv(id));
+    const stats = makeStats(id => this.save.playLv(id));   // 強化を使わないときは全部0
     this.world = new World(stats, (Date.now() ^ (this.save.data.plays * 2654435761)) >>> 0);
     this.fx = [];
     this.legT = 0;
+    this.airT = 0;
     this.finished = false;
     this.lastZone = '';
     this.r.cam = { x: 0, y: 3.2, ppm: this.r.basePPM() };
-    this.el.best.textContent = Math.floor(this.save.best);
+    this.el.best.textContent = Math.floor(this.save.bestNow).toLocaleString('en-US');
     this.el.coins.textContent = 0;
     this.el.air.classList.add('hidden');
     this.el.timerWrap.classList.remove('hidden');
@@ -110,10 +113,11 @@ class Game {
       switch (e.type) {
         case 'pump': {
           const sp = w.seatPos();
-          const col = e.grade === 'PERFECT' ? '#ffe14d' : e.grade === 'GOOD' ? '#7fe08a' : '#ff7a7a';
-          const label = e.grade === 'PERFECT' && e.combo > 1 ? `PERFECT x${e.combo}` : e.grade;
+          const col = e.grade === 'PERFECT' ? '#ffe14d' : e.grade === 'GOOD' ? '#ffffff' : '#ff9b8a';
+          const word = { PERFECT: 'ぴったり', GOOD: 'いい感じ', MISS: 'ずれた' }[e.grade];
+          const label = e.grade === 'PERFECT' && e.combo > 1 ? `${word} ${e.combo}` : word;
           this.fx = this.fx.filter(f => !f.pumpText);
-          this.text(W / 2, H * 0.24, label, col, e.grade === 'PERFECT' ? 30 + Math.min(e.combo, 8) : 24, true);
+          this.text(W / 2, H * 0.25, label, col, e.grade === 'PERFECT' ? 30 + Math.min(e.combo, 8) : 24, true);
           this.fx[this.fx.length - 1].pumpText = true;
           if (e.grade !== 'MISS') this.ringFx(sp.x, sp.y + 0.5, col, 1.2);
           if (e.grade === 'PERFECT') this.burst(sp.x, sp.y + 0.5, '#ffe14d', 8 + Math.min(e.combo, 8) * 2, 3, 3);
@@ -122,11 +126,11 @@ class Game {
           break;
         }
         case 'timeUp':
-          this.text(W / 2, H * 0.28, 'タイムアップ', '#ff9b5e', 28, true);
+          this.text(W / 2, H * 0.28, 'タイムアップ', '#ffb27a', 28, true);
           break;
         case 'launch': {
           const p = w.p;
-          const label = { PERFECT: 'ナイス角度！', GOOD: 'いい角度', OK: '', BACK: 'うしろ！？' }[e.grade];
+          const label = { PERFECT: 'ナイス角度！', GOOD: 'いい角度', OK: '', BACK: 'うしろ向き' }[e.grade];
           if (label) this.text(p.x, p.y + 1.5, label, e.grade === 'BACK' ? '#ff7a7a' : '#ffe14d', 26);
           this.burst(p.x, p.y, '#ffffff', 14, 5, 4);
           sound.launch(e.grade === 'PERFECT');
@@ -156,8 +160,8 @@ class Game {
           sound.pop();
           break;
         case 'ring':
-          this.ringFx(e.x, e.y, '#5fe0ff', 2.5);
-          this.text(e.x, e.y + 1.4, '加速！', '#5fe0ff', 22);
+          this.ringFx(e.x, e.y, '#ee6a25', 2.5);
+          this.text(e.x, e.y + 1.4, '加速！', '#ffb27a', 22);
           sound.ring();
           this.shake = 0.15;
           break;
@@ -171,17 +175,17 @@ class Game {
           sound.boing();
           break;
         case 'tramp':
-          this.text(e.x, 2.5, 'ボヨーン', '#ff7a95', 24);
+          this.text(e.x, 2.5, 'ボヨーン', '#ffb3b3', 24);
           sound.boing();
           this.shake = 0.2;
           break;
         case 'bounce':
-          this.burst(e.x, 0.1, 'rgba(200,180,150,0.9)', 10, 3, 4);
+          this.burst(e.x, 0.1, 'rgba(255,243,214,0.9)', 10, 3, 4);
           sound.thud();
           this.shake = Math.min(0.25, e.power * 0.02);
           break;
         case 'landed':
-          this.burst(w.p.x, 0.1, 'rgba(200,180,150,0.9)', 8, 2, 4);
+          this.burst(w.p.x, 0.1, 'rgba(255,243,214,0.9)', 8, 2, 4);
           sound.thud();
           this._setButtons();
           break;
@@ -213,7 +217,9 @@ class Game {
   _loop(ts) {
     const dt = Math.min(0.05, this.last ? (ts - this.last) / 1000 : 0.016);
     this.last = ts;
-    if (this.world) {
+    if (this.view && !this.running) {
+      this.view(this.r.begin(), this.r.W, this.r.H, ts / 1000);
+    } else if (this.world) {
       if (this.running) this._update(dt);
       this.r.updateCamera(this.world, dt);
       // 画面揺れ
@@ -235,6 +241,7 @@ class Game {
 
     this.legT += ((w.legsBent ? 1 : 0) - this.legT) * Math.min(1, dt * 18);
     this.flapAnim = Math.max(0, this.flapAnim - dt * 2.5);
+    if (w.phase !== 'swing') this.airT += dt;
 
     // 空になったブランコは揺れ続けて止まる
     if (w.phase !== 'swing') {
@@ -250,7 +257,7 @@ class Game {
     }
     // 滑っているときの砂ぼこり
     if (w.p && w.phase === 'ground' && Math.abs(w.p.vx) > 1 && Math.random() < 0.5) {
-      this.fx.push({ kind: 'dot', x: w.p.x, y: 0.1, vx: -w.p.vx * 0.15, vy: 1 + Math.random(), color: 'rgba(200,180,150,0.8)', size: 4, life: 0.5, max: 0.5, g: 3 });
+      this.fx.push({ kind: 'dot', x: w.p.x, y: 0.1, vx: -w.p.vx * 0.15, vy: 1 + Math.random(), color: 'rgba(255,243,214,0.8)', size: 4, life: 0.5, max: 0.5, g: 3 });
     }
 
     for (const f of this.fx) {
@@ -261,7 +268,7 @@ class Game {
 
     // HUD
     const d = Math.max(0, w.distance);
-    this.el.dist.textContent = d.toFixed(d < 100 ? 1 : 0);
+    this.el.dist.textContent = Math.floor(d).toLocaleString('en-US');
     if (w.phase === 'swing') {
       this.el.timer.style.transform = `scaleX(${w.swingLeft / CFG.swingTime})`;
       this.el.timer.classList.toggle('low', w.swingLeft < 3);
