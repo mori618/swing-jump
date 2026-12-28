@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const VERSION = '2.0.0';   // 画面に出すバージョン番号。決めるのはここだけ
+const VERSION = '2.1.0';   // 画面に出すバージョン番号。決めるのはここだけ
 
 (function () {
   const $ = id => document.getElementById(id);
@@ -11,7 +11,7 @@ const VERSION = '2.0.0';   // 画面に出すバージョン番号。決める�
   const save = new Save();
   sound.setMuted(!!save.data.muted);
   $('ver').textContent = VERSION;
-  if (document.fonts && document.fonts.load) document.fonts.load(`900 40px "Zen Maru Gothic"`, 'スウィングジャンプ').catch(() => {});
+  if (document.fonts && document.fonts.load) document.fonts.load(`900 40px "Zen Maru Gothic"`, 'たい焼きジャンプ').catch(() => {});
 
   const game = new Game($('game'), save, onFinish);
   window.__game = game; // 動作確認用

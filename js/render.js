@@ -33,33 +33,71 @@ const Art = {
     g.save(); g.lineCap = 'butt'; g.strokeStyle = '#b07f3f'; g.lineWidth = w;
     g.setLineDash([Math.max(1, w * 0.4), Math.max(3, w * 1.4)]); g.stroke(); g.restore();
   },
-  /** 葉のかたまり。丸を重ねて作る */
-  leaf(g, x, y, r, color) {
-    g.fillStyle = color; g.beginPath();
-    for (const [a, b, c] of [[0, 0, 1], [0.95, 0.25, 0.8], [-0.95, 0.2, 0.82], [0.35, -0.6, 0.75], [-0.45, -0.55, 0.7]]) {
-      g.moveTo(x + a * r + c * r, y + b * r); g.arc(x + a * r, y + b * r, c * r, 0, Math.PI * 2);
-    }
-    g.fill();
+  LEAF: { dark: ['#3d8638', '#4f9d43', '#72b856'], light: ['#4a9640', '#62ad4e', '#8cc968'] },
+  /** 手前の木の葉。輪郭・影・日なたの3段で塗り、葉のすじを少し入れる */
+  leaf(g, x, y, r, tone = 'dark', edge = Math.min(4, Math.max(1.6, r * 0.055))) {
+    const [c0, c1, c2] = this.LEAF[tone];
+    const all = (list, dx, dy, k) => {
+      g.beginPath();
+      for (const [a, b, c] of list) { const X = x + (a + dx) * r, Y = y + (b + dy) * r, q = c * k * r; g.moveTo(X + q, Y); g.arc(X, Y, q, 0, Math.PI * 2); }
+    };
+    const body = [[0, 0, 0.8], [0.72, -0.12, 0.5], [1.12, 0.24, 0.42], [0.62, 0.4, 0.46], [0, 0.52, 0.46], [-0.62, 0.42, 0.46], [-1.12, 0.2, 0.42], [-0.74, -0.18, 0.5], [-0.32, -0.6, 0.46], [0.36, -0.62, 0.48]];
+    all(body, 0, 0, 1); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = edge * 2; g.stroke(); g.fillStyle = c0; g.fill();
+    all(body.slice(0, 4).concat(body.slice(6)), 0.05, -0.1, 0.84); g.fillStyle = c1; g.fill();
+    all([[0.52, -0.42, 0.34], [0.9, -0.16, 0.26], [0.16, -0.7, 0.26], [1.18, 0.12, 0.2], [-0.42, -0.62, 0.24], [-0.74, -0.3, 0.2]], 0, 0, 1); g.fillStyle = c2; g.fill();
+    if (r < 14) return;
+    g.strokeStyle = c0; g.lineWidth = Math.max(1.5, r * 0.045); g.lineCap = 'round'; g.beginPath();
+    for (const [a, b] of [[0.2, -0.1], [-0.42, 0.02], [0.72, 0.16], [-0.86, 0.12]]) { g.moveTo(x + (a - 0.13) * r, y + b * r); g.quadraticCurveTo(x + a * r, y + (b + 0.16) * r, x + (a + 0.13) * r, y + b * r); }
+    g.stroke();
   },
   cloud(g, x, y, r, color) {
-    g.fillStyle = color; g.beginPath();
-    for (const [a, b, c] of [[0, 0, 1], [1, 0.25, 0.78], [-1, 0.3, 0.7]]) {
-      g.moveTo(x + a * r + c * r, y + b * r); g.arc(x + a * r, y + b * r, c * r, 0, Math.PI * 2);
-    }
-    // 下のふち。重なりがすけて見えないように、丸と同じひとつの形にまとめて塗る
-    const q = r * 0.325, by = y + r * 0.675;
-    for (const ex of [x - r * 1.33, x + r * 1.43]) { g.moveTo(ex + q, by); g.arc(ex, by, q, 0, Math.PI * 2); }
-    g.rect(x - r * 1.33, by - q, r * 2.76, q * 2);
-    g.fill();
+    const by = y + r * 0.72;
+    const shape = (dy, k) => {
+      g.beginPath();
+      for (const [a, b, c] of [[0, 0, 0.92], [0.92, 0.2, 0.62], [-0.9, 0.24, 0.58], [1.55, 0.46, 0.34], [-1.5, 0.48, 0.32]]) { g.moveTo(x + a * r + c * r * k, y + b * r + dy); g.arc(x + a * r, y + b * r + dy, c * r * k, 0, Math.PI * 2); }
+    };
+    // 下をまっすぐ切って、そこだけ少し影にする
+    g.save(); g.beginPath(); g.rect(x - r * 2, y - r, r * 4, by - y + r); g.clip();
+    shape(0, 1); g.fillStyle = tint(color, -0.1); g.fill(); shape(-r * 0.13, 0.98); g.fillStyle = color; g.fill(); g.restore();
   },
+  BARK: ['#8a5530', '#a86c3e', '#6d3f1d'],
+  /** 大きな木の幹。根もとが広がる。x〜x+w が幹、y0 が上、y1 が地面 */
   trunk(g, x, w, y0, y1) {
-    g.fillStyle = '#9a6238'; g.strokeStyle = INK; g.lineWidth = Math.max(2, w * 0.055); g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(x, y0); g.lineTo(x - w * 0.06, y1); g.lineTo(x + w * 1.08, y1); g.lineTo(x + w, y0); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = '#70421f'; g.lineWidth = Math.max(2, w * 0.05); g.lineCap = 'round';
-    const h = y1 - y0;
-    for (const [a, b, c] of [[0.3, 0.12, 0.3], [0.66, 0.34, 0.56], [0.36, 0.6, 0.78]]) {
-      g.beginPath(); g.moveTo(x + w * a, y0 + h * b); g.quadraticCurveTo(x + w * (a + 0.06), y0 + h * (b + c) / 2, x + w * (a - 0.02), y0 + h * c); g.stroke();
+    const [dark, mid, line] = this.BARK, X = a => x + w * a, h = Math.min(y1 - y0, w * 9), Y = a => y1 - h * a, e = Math.max(2, w * 0.055);
+    const side = () => { g.lineTo(X(0.96), y0); g.quadraticCurveTo(X(0.9), Y(0.45), X(0.97), Y(0.2)); g.quadraticCurveTo(X(1.04), Y(0.05), X(1.5), Y(0.008)); g.quadraticCurveTo(X(1.62), Y(-0.012), X(1.4), Y(-0.014)); };
+    g.beginPath(); g.moveTo(X(0.04), y0); side(); g.quadraticCurveTo(X(1.05), Y(0.004), X(0.9), Y(-0.022)); g.quadraticCurveTo(X(0.72), Y(-0.04), X(0.5), Y(-0.016));
+    g.quadraticCurveTo(X(0.2), Y(-0.03), X(-0.5), Y(-0.01)); g.quadraticCurveTo(X(-0.02), Y(0.05), X(0.02), Y(0.22)); g.quadraticCurveTo(X(0.1), Y(0.5), X(0.04), y0); g.closePath();
+    g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = e * 2; g.stroke(); g.fillStyle = dark; g.fill();
+    // 日の当たる側
+    g.fillStyle = mid; g.beginPath(); g.moveTo(X(0.46), y0); side(); g.quadraticCurveTo(X(0.92), Y(0.03), X(0.74), Y(0.1)); g.quadraticCurveTo(X(0.56), Y(0.3), X(0.6), Y(0.5)); g.quadraticCurveTo(X(0.62), Y(0.8), X(0.46), y0); g.fill();
+    // 木の皮のすじと、ふし
+    g.strokeStyle = line; g.lineWidth = Math.max(1.6, w * 0.035); g.lineCap = 'round'; g.beginPath();
+    for (const [a, b, c, d] of [[0.34, 0.03, 0.17, 0.05], [0.76, 0.06, 0.2, -0.06], [0.42, 0.24, 0.33, 0.03], [0.82, 0.3, 0.4, 0.02], [0.24, 0.36, 0.5, -0.03], [0.7, 0.47, 0.56, 0.04], [0.4, 0.56, 0.7, 0.02], [0.8, 0.63, 0.78, -0.03], [0.26, 0.76, 0.9, 0.03], [0.62, 0.82, 0.96, -0.03]]) {
+      g.moveTo(X(a), Y(b)); g.quadraticCurveTo(X(a + d * 1.6), Y((b + c) / 2), X(a + d * 0.3), Y(c));
     }
+    g.stroke();
+    const kx = X(0.6), ky = Y(0.385);
+    g.fillStyle = line; g.beginPath(); g.ellipse(kx, ky, w * 0.13, w * 0.19, 0.12, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = dark; g.beginPath(); g.ellipse(kx + w * 0.01, ky, w * 0.06, w * 0.1, 0.12, 0, Math.PI * 2); g.stroke();
+  },
+  /** 幹から出る枝。根もとが太く、先へ細くなる。w=根もとの太さ */
+  branch(g, x1, y1, x2, y2, w) {
+    const [dark, mid, line] = this.BARK, L = x2 - x1, e = Math.max(2, w * 0.17), at = t => y1 + (y2 - y1) * t, t0 = w * 0.62, t1 = w * 0.36;
+    // 幹とのつなぎ目には輪郭を出さない
+    g.save(); g.beginPath(); g.rect(x1 + e, Math.min(y1, y2) - w * 4, L + w * 4, w * 8 + Math.abs(y2 - y1)); g.clip();
+    g.beginPath(); g.moveTo(x1, at(0) - t0 * 1.5); g.quadraticCurveTo(x1 + L * 0.08, at(0.08) - t0, x1 + L * 0.3, at(0.3) - t0 * 0.8); g.quadraticCurveTo(x1 + L * 0.7, at(0.7) - t0 * 0.85, x2, at(1) - t1);
+    g.quadraticCurveTo(x2 + t1 * 1.6, at(1), x2, at(1) + t1); g.quadraticCurveTo(x1 + L * 0.6, at(0.6) + t0 * 0.55, x1 + L * 0.3, at(0.3) + t0 * 0.8); g.quadraticCurveTo(x1 + L * 0.08, at(0.08) + t0 * 1.3, x1, at(0) + t0 * 2.6); g.closePath();
+    g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = e * 2; g.stroke(); g.fillStyle = dark; g.fill();
+    g.fillStyle = mid; g.beginPath(); g.moveTo(x1, at(0) - t0 * 1.5); g.quadraticCurveTo(x1 + L * 0.08, at(0.08) - t0, x1 + L * 0.3, at(0.3) - t0 * 0.8); g.quadraticCurveTo(x1 + L * 0.7, at(0.7) - t0 * 0.85, x2, at(1) - t1);
+    g.quadraticCurveTo(x2 + t1, at(1), x2, at(1) + t1 * 0.2); g.quadraticCurveTo(x1 + L * 0.5, at(0.5) + t0 * 0.1, x1, at(0) + t0 * 0.5); g.fill();
+    g.strokeStyle = line; g.lineWidth = Math.max(1.4, w * 0.09); g.lineCap = 'round'; g.beginPath();
+    for (const [a, b, c] of [[0.2, 0.36, 0.1], [0.46, 0.6, -0.2], [0.68, 0.8, 0.12]]) { g.moveTo(x1 + L * a, at(a) + w * c); g.quadraticCurveTo(x1 + L * (a + b) / 2, at((a + b) / 2) + w * (c + 0.07), x1 + L * b, at(b) + w * c); }
+    g.stroke(); g.restore();
+  },
+  /** 枝に巻いた縄 */
+  knot(g, x, y, w, h) {
+    g.fillStyle = '#e2b777'; g.strokeStyle = INK; g.lineWidth = Math.max(2, w * 0.24); roundRect(g, x - w, y - h / 2, w * 2, h, w * 0.6); g.stroke(); g.fill();
+    g.strokeStyle = '#b07f3f'; g.lineWidth = Math.max(1.2, w * 0.22); g.lineCap = 'butt'; g.beginPath(); g.moveTo(x - w * 0.1, y - h / 2 + 1); g.lineTo(x + w * 0.1, y + h / 2 - 1); g.stroke();
   },
   plank(g, x, y, w, h) {
     roundRect(g, x - w / 2, y - h / 2, w, h, h * 0.35);
@@ -89,33 +127,36 @@ const Art = {
     const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, c0); s.addColorStop(1, c1);
     g.fillStyle = s; g.fillRect(0, 0, W, H);
   },
-  /** ゆるく波うつ草の地面 */
-  grass(g, W, H, y, color = '#4a9441') {
-    g.fillStyle = color; g.beginPath(); g.moveTo(0, y + 10);
-    g.bezierCurveTo(W * 0.25, y - 12, W * 0.4, y - 4, W * 0.52, y + 2); g.bezierCurveTo(W * 0.7, y + 10, W * 0.86, y + 2, W, y - 8);
-    g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  /** ゆるく波うつ草の地面。遊ぶ画面と同じ草と花を生やす */
+  grass(g, W, H, y) {
+    const z = ZONES[0], at = x => y + Math.sin(x / W * 5.6 + 2.5) * 8 - 1;
+    const layer = (d, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, at(x) + d); g.lineTo(W, H); g.fill(); };
+    layer(0, z.grass); layer(11, z.ground);
+    Scenery.ground(g, W, H, z, at, 0, 54, z.grass);
   },
 };
 
 /* ===== タイトル・終わり・そのほかの画面の背景 ===== */
 const Scene = {
-  back(g, W, H) {
+  /** 空・雲・公園の景色。hy は地面の高さ */
+  back(g, W, H, hy) {
     const z = ZONES[0];
     Art.sky(g, W, H, z.sky[0], z.sky[1]);
-    const r = Math.min(W, H) * 0.17;
-    Art.leaf(g, W * 0.9, H * 0.34, r, z.far); Art.leaf(g, W * 0.1, H * 0.58, r * 1.1, z.far); Art.leaf(g, W * 0.86, H * 0.76, r, z.far);
+    g.globalAlpha = 0.85; Art.cloud(g, W * 0.82, hy * 0.42, 24, '#ffffff'); Art.cloud(g, W * 0.3, hy * 0.56, 17, '#ffffff'); g.globalAlpha = 1;
+    Scenery.draw(g, W, H, z, hy, 6, 0);
   },
   /** 題字の看板とブランコ。戻り値は、たい焼きとボタンの位置決めに使う */
   title(g, W, H, o) {
     const w = o.w, cx = w / 2, T = o.top, yG = o.ground;
-    this.back(g, W, H);
+    this.back(g, W, H, yG + 6);
     const total = yG - T, bh = clamp(total * 0.32, 88, 190), bw = Math.min(bh * 1.84, w - 44), h = bw / 1.84;
     const by = T + (o.wide ? 26 : clamp(total * 0.12, 42, 80)), pillTop = yG - 62, plankY = pillTop - 18;
-    const tw = Math.min(110, w * 0.24);
-    Art.trunk(g, -tw * 0.36, tw, -10, yG + 24);
-    Art.bar(g, tw * 0.4, by - 34, cx + bw * 0.56, by - 48, 18, '#9a6238');
-    Art.leaf(g, cx + bw * 0.42, by - 76, 48, '#5fa84c'); Art.leaf(g, 56, by - 84, 56, '#4a9441'); Art.leaf(g, cx, by - 94, 40, '#5fa84c');
-    for (const s of [-0.32, 0.32]) Art.rope(g, cx + bw * s, by - 40, cx + bw * s, by + 6, 6);
+    const tw = Math.min(110, w * 0.24), brY = x => by - 34 - 14 * (x - tw * 0.4) / (cx + bw * 0.56 - tw * 0.4);
+    Art.trunk(g, -tw * 0.36, tw, -10, yG + 12);
+    Art.branch(g, tw * 0.4, by - 34, cx + bw * 0.56, by - 48, 24);
+    Art.leaf(g, cx + bw * 0.52, by - 72, 34, 'light'); Art.leaf(g, cx + bw * 0.1, by - 100, 44, 'dark'); Art.leaf(g, cx + bw * 0.36, by - 104, 46, 'light');
+    Art.leaf(g, cx - bw * 0.16, by - 98, 40, 'light'); Art.leaf(g, 30, by - 88, 52, 'dark');
+    for (const s of [-0.32, 0.32]) { const x = cx + bw * s; Art.rope(g, x, brY(x), x, by + 6, 6); Art.knot(g, x, brY(x), 7, 27); }
     // 看板の下のブランコ。ゆっくりゆれる
     const sb = by + h, len = plankY - sb, size = Math.min(170, len * 0.86, w * 0.44), dx = Math.sin(o.t * 1.5) * Math.min(9, len * 0.06);
     const half = size * 0.52;
@@ -123,21 +164,21 @@ const Scene = {
     Art.fish(g, o.img, cx + dx, plankY - 6 - size * 0.36, size, -dx * 0.004);
     Art.plank(g, cx + dx, plankY, half * 2 + 28, 15);
     Art.board(g, cx - bw / 2, by, bw, h);
-    const fs = bw * 0.183;
-    Art.text(g, 'スウィング', cx, by + h * 0.445, fs, '#fff3d6', { ew: 0.34 });
-    Art.text(g, 'ジャンプ', cx, by + h * 0.85, fs, '#fff3d6', { ew: 0.34 });
+    const fs = bw * 0.205;
+    Art.text(g, 'たい焼き', cx, by + h * 0.46, fs, '#fff3d6', { ew: 0.3 });
+    Art.text(g, 'ジャンプ', cx, by + h * 0.86, fs, '#fff3d6', { ew: 0.3 });
     Art.grass(g, W, H, yG);
     return { cx, fishY: plankY - 6 - size * 0.36, half, pillTop };
   },
   /** 記録の看板。シェアする画像にも使う */
   result(g, W, H, o) {
     const w = o.w, cx = w / 2, yG = o.ground;
-    this.back(g, W, H);
+    this.back(g, W, H, yG + 6);
     const top = o.top, total = yG - top, bh = clamp(total * 0.34, 96, 180), bw = Math.min(334, w - 44), by = yG - 24 - bh;
     const s = Math.min(1, bw / 334, bh / 176);
-    Art.bar(g, -20, top, w + (o.wide ? 0 : 20), top, 18, '#9a6238');
-    Art.leaf(g, 18, top - 10, 40, '#4a9441'); Art.leaf(g, w - 16, top - 10, 40, '#5fa84c');
-    for (const k of [-0.33, 0.33]) Art.rope(g, cx + bw * k, top + 8, cx + bw * k, by + 6, 6);
+    Art.branch(g, -30, top, w - 14, top, 22);
+    Art.leaf(g, 6, top - 14, 40, 'dark'); Art.leaf(g, w - 12, top - 10, 34, 'light');
+    for (const k of [-0.33, 0.33]) { const x = cx + bw * k; Art.rope(g, x, top, x, by + 6, 6); Art.knot(g, x, top, 7, 25); }
     const size = Math.min(210, (by - top - 16) / 0.76, bw * 0.62);
     if (size > 30) Art.fish(g, o.img, cx, by - 4 - size * 0.37, size, -0.03);
     Art.board(g, cx - bw / 2, by, bw, bh);
@@ -152,8 +193,9 @@ const Scene = {
   },
   /** ランキング・えらぶ画面の背景 */
   plain(g, W, H) {
-    this.back(g, W, H);
-    Art.leaf(g, W * 0.04, -6, 60, '#4a9441'); Art.leaf(g, W * 0.94, -10, 54, '#5fa84c');
+    const y = H * 0.86;
+    this.back(g, W, H, y + 6); Art.grass(g, W, H, y);
+    Art.leaf(g, W * 0.04, -6, 52, 'dark'); Art.leaf(g, W * 0.94, -10, 46, 'light');
   },
 };
 
@@ -256,15 +298,19 @@ class Renderer {
 
     if (z.name !== '宇宙') this._bgClouds(1 - starA);
     // 遠景・中景（パララックス）。となりのゾーンとは重ねてなじませる
-    this._scenery(z, 1);
-    if (nz && t > 0) this._scenery(nz, t);
+    this._scenery(ctx, z);
+    if (nz && t > 0.01) this._fadeIn(nz, t);
 
     // 地面
     const gy = this.sy(0);
     if (gy < H) {
+      const near = t > 0.5 ? nz : z, ppm = this.cam.ppm;
       ctx.fillStyle = col('ground'); ctx.fillRect(0, gy, W, H - gy);
-      ctx.fillStyle = col('grass'); ctx.fillRect(0, gy, W, Math.max(5, this.cam.ppm * 0.2));
-      this._distanceMarks(gy, (t > 0.5 ? nz : z).mark);
+      ctx.fillStyle = col('grass'); ctx.fillRect(0, gy, W, Math.max(5, ppm * 0.2));
+      // 草や花は、近くで見ているときだけ（遠くからは小さすぎてちらつく）
+      const a = clamp((ppm - 20) / 14, 0, 1);
+      if (a > 0) { ctx.globalAlpha = a; Scenery.ground(ctx, W, H, near, () => gy, this.cam.x * ppm - W / 2, ppm, col('grass')); ctx.globalAlpha = 1; }
+      this._distanceMarks(gy, near.mark);
     }
 
     this._tree(gy);
@@ -274,64 +320,25 @@ class Renderer {
     this._fx(game);
   }
 
-  /** 遠くと中くらいの景色。ゾーンごとに形を変える */
-  _scenery(z, alpha) {
-    const ctx = this.ctx, W = this.W, H = this.H;
-    if (alpha <= 0.01) return;
-    ctx.globalAlpha = alpha;
-    const rnd = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
-    const layer = (par, step, base, fn) => {
-      const off = this.cam.x * 56 * par, by = H * 0.7 + (this.cam.y - 2.6) * 56 * par * 0.8 + base;
-      if (by > H + 260) return;
-      const start = Math.floor(off / step) - 1;
-      for (let i = start; i < start + W / step + 3; i++) fn(i, i * step - off, by, k => rnd(i, k));
-    };
-    const fillDown = (x, y, w) => { if (y < H) ctx.fillRect(x, y, w, H - y); };
-    const n = z.name;
-    // 遠景
-    layer(0.08, 150, 0, (i, x, by, r) => {
-      ctx.fillStyle = z.far;
-      if (n === '公園' || n === '住宅街') { Art.leaf(ctx, x + 60, by - 105 - r(1) * 60, 50 + r(2) * 26, z.far); fillDown(x - 1, by - 100, 152); }
-      else if (n === '海辺') { ctx.fillRect(x - 1, by - 120, 152, 1000); if (r(1) > 0.6) { ctx.beginPath(); ctx.ellipse(x + 70, by - 120, 70, 26, 0, Math.PI, 0); ctx.fill(); } }
-      else if (n === '山') { ctx.beginPath(); ctx.moveTo(x - 90, by + 20); ctx.lineTo(x + 75, by - 190 - r(1) * 90); ctx.lineTo(x + 240, by + 20); ctx.fill(); fillDown(x - 1, by + 18, 152); }
-      else if (n === '雲の上') { ctx.beginPath(); ctx.arc(x + 70, by - 80 - r(1) * 30, 70 + r(2) * 24, 0, Math.PI * 2); ctx.fill(); fillDown(x - 1, by - 80, 152); }
-      else if (r(1) > 0.45) { const y = by - 200 - r(2) * 260, q = 18 + r(3) * 26; ctx.fillStyle = ['#e9a36b', '#8fc1d9', '#c79be0'][Math.floor(r(4) * 3)]; ctx.beginPath(); ctx.arc(x + 70, y, q, 0, Math.PI * 2); ctx.fill(); if (r(5) > 0.5) { ctx.strokeStyle = '#fff3d6'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x + 70, y, q * 1.6, q * 0.42, -0.25, 0, Math.PI * 2); ctx.stroke(); } }
-    });
-    // 中景
-    const step = 84;
-    layer(0.25, step, 0, (i, x, by, r) => {
-      ctx.fillStyle = z.near;
-      if (n === '公園') { Art.leaf(ctx, x + 42, by - 14 - r(1) * 26, 34 + r(2) * 16, z.near); fillDown(x - 1, by - 8, step + 2); }
-      else if (n === '住宅街') {
-        const h = 54 + r(1) * 62, hw = 62; ctx.fillStyle = r(3) > 0.5 ? z.near : '#e0b183';
-        ctx.fillRect(x + 8, by - h, hw, h + 4); ctx.fillStyle = r(3) > 0.5 ? '#a8593f' : '#6b8fa8';
-        ctx.beginPath(); ctx.moveTo(x, by - h + 2); ctx.lineTo(x + 8 + hw / 2, by - h - 30); ctx.lineTo(x + hw + 16, by - h + 2); ctx.fill();
-        ctx.fillStyle = '#fff3d6'; ctx.fillRect(x + 19, by - h + 16, 14, 15); ctx.fillRect(x + 45, by - h + 16, 14, 15);
-        ctx.fillStyle = '#8fb87a'; fillDown(x - 1, by, step + 2);
-      }
-      else if (n === '海辺') {
-        fillDown(x - 1, by - 74, step + 2);
-        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + r(1) * 50, by - 52 + r(2) * 40, 26, 3);
-        if (r(4) > 0.72) { ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 40, by - 128); ctx.lineTo(x + 40, by - 82); ctx.lineTo(x + 74, by - 82); ctx.fill(); ctx.fillStyle = '#9a6238'; ctx.beginPath(); ctx.moveTo(x + 24, by - 78); ctx.lineTo(x + 80, by - 78); ctx.lineTo(x + 68, by - 64); ctx.lineTo(x + 34, by - 64); ctx.fill(); }
-      }
-      else if (n === '山') {
-        const h = 70 + r(1) * 90; ctx.beginPath(); ctx.moveTo(x - 50, by + 4); ctx.lineTo(x + 42, by - h); ctx.lineTo(x + 134, by + 4); ctx.fill();
-        ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 42, by - h); ctx.lineTo(x + 42 - 20, by - h * 0.78); ctx.lineTo(x + 36, by - h * 0.72); ctx.lineTo(x + 46, by - h * 0.8); ctx.lineTo(x + 58, by - h * 0.72); ctx.lineTo(x + 62, by - h * 0.78); ctx.fill();
-        ctx.fillStyle = z.near; fillDown(x - 1, by, step + 2);
-      }
-      else if (n === '雲の上') { ctx.beginPath(); ctx.arc(x + 42, by - 10 - r(1) * 18, 36 + r(2) * 18, 0, Math.PI * 2); ctx.fill(); fillDown(x - 1, by - 10, step + 2); }
-      else { ctx.beginPath(); ctx.arc(x + 42, by + 14, 40 + r(1) * 26, 0, Math.PI * 2); ctx.fill(); fillDown(x - 1, by, step + 2); }
-    });
-    ctx.globalAlpha = 1;
+  _scenery(ctx, z) { Scenery.draw(ctx, this.W, this.H, z, this.H * 0.7, this.cam.x, this.cam.y - 2.6); }
+
+  /** 次のゾーンの景色を、1枚の絵にしてから重ねる（形どうしがすけて見えないように） */
+  _fadeIn(z, alpha) {
+    const c = this.tmp || (this.tmp = document.createElement('canvas'));
+    if (c.width !== this.cv.width || c.height !== this.cv.height) { c.width = this.cv.width; c.height = this.cv.height; }
+    const g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this._scenery(g, z);
+    this.ctx.globalAlpha = alpha; this.ctx.drawImage(c, 0, 0, this.W, this.H); this.ctx.globalAlpha = 1;
   }
 
   _bgClouds(a) {
     const ctx = this.ctx, W = this.W, H = this.H;
     if (a <= 0) return;
-    ctx.globalAlpha = 0.75 * a;
+    ctx.globalAlpha = 0.85 * a;
     const off = this.cam.x * 56 * 0.12;
     for (let i = 0; i < 4; i++) {
-      const span = W + 260, px = ((i * 230 + 250 - off) % span + span) % span - 130;
+      const span = W + 260, px = (((i + rndAt(i, 3) * 0.4) * span / 4 + 60 - off) % span + span) % span - 130;
       const py = H * (0.2 + (i % 3) * 0.1) + (this.cam.y - 2.6) * 9;
       if (py < -60 || py > H) continue;
       Art.cloud(ctx, px, py, 18 + (i % 2) * 6, '#ffffff');
@@ -364,14 +371,15 @@ class Renderer {
     const ppm = this.cam.ppm, X = x => this.sx(x), Y = y => this.sy(y);
     if (X(4) < -50) return;
     const ctx = this.ctx, tw = 1.0 * ppm, top = 13;
+    const e = Math.max(1.5, 0.05 * ppm), leaf = (x, y, r, tone) => Art.leaf(ctx, X(x), Y(y), r * ppm, tone, e);
     Art.trunk(ctx, X(-3.75), tw, Y(top), gy + 2);
-    Art.leaf(ctx, X(-3.3), Y(top + 0.6), 2.3 * ppm, '#4a9441'); Art.leaf(ctx, X(-1.6), Y(top - 0.4), 1.4 * ppm, '#5fa84c');
-    Art.bar(ctx, X(-3.0), Y(CFG.pivotY), X(1.0), Y(CFG.pivotY), 0.28 * ppm, '#9a6238', Math.max(2, 0.055 * ppm));
-    Art.leaf(ctx, X(1.2), Y(CFG.pivotY + 0.12), 0.46 * ppm, '#5fa84c');
-    Art.leaf(ctx, X(-3.1), Y(CFG.pivotY + 0.5), 0.62 * ppm, '#4a9441');
+    leaf(-0.9, top - 2.0, 1.15, 'dark'); leaf(-5.8, top - 2.2, 1.8, 'dark'); leaf(-2.6, top + 0.9, 1.9, 'light'); leaf(-5.0, top + 0.8, 1.8, 'dark');
+    leaf(0.5, top - 0.6, 1.05, 'light'); leaf(-3.2, top - 2.3, 1.4, 'light'); leaf(-1.0, top + 0.2, 1.3, 'dark');
+    Art.branch(ctx, X(-3.0), Y(CFG.pivotY), X(1.0), Y(CFG.pivotY), 0.34 * ppm);
+    leaf(1.25, CFG.pivotY + 0.14, 0.4, 'light');
+    leaf(-3.1, CFG.pivotY + 0.62, 0.52, 'dark');
   }
 
-  /** layer 0 = たい焼きの後ろ、1 = 手前 */
   /** 押している間の潰れ。上下を縮めて、横へ少し広げる */
   _squash(q) { this.ctx.scale(1 + q * 0.1, 1 - q * 0.2); }
 
@@ -394,6 +402,7 @@ class Renderer {
       Art.plank(ctx, 0, 0, size * 0.92, Math.max(6, 0.24 * ppm));
     } else Art.plank(ctx, 0, L, FISH_M * 0.92 * ppm, Math.max(5, 0.24 * ppm));
     ctx.restore();
+    Art.knot(ctx, px, py, 0.1 * ppm, 0.42 * ppm);
   }
 
   _player(w, game) {
