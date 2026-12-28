@@ -142,7 +142,7 @@ const Scene = {
   back(g, W, H, hy) {
     const z = ZONES[0];
     Art.sky(g, W, H, z.sky[0], z.sky[1]);
-    g.globalAlpha = 0.85; Art.cloud(g, W * 0.82, hy * 0.42, 24, '#ffffff'); Art.cloud(g, W * 0.3, hy * 0.56, 17, '#ffffff'); g.globalAlpha = 1;
+    g.globalAlpha = 0.85; Art.cloud(g, W * (W > H ? 0.52 : 0.82), hy * 0.42, 24, '#ffffff'); Art.cloud(g, W * 0.3, hy * 0.56, 17, '#ffffff'); g.globalAlpha = 1;
     Scenery.draw(g, W, H, z, hy, 6, 0);
   },
   /** 題字の看板とブランコ。戻り値は、たい焼きとボタンの位置決めに使う */
@@ -156,7 +156,7 @@ const Scene = {
     Art.branch(g, tw * 0.4, by - 34, cx + bw * 0.56, by - 48, 24);
     Art.leaf(g, cx + bw * 0.52, by - 72, 34, 'light'); Art.leaf(g, cx + bw * 0.1, by - 100, 44, 'dark'); Art.leaf(g, cx + bw * 0.36, by - 104, 46, 'light');
     Art.leaf(g, cx - bw * 0.16, by - 98, 40, 'light'); Art.leaf(g, 30, by - 88, 52, 'dark');
-    if (!o.wide) Art.leaf(g, w - 14, by - 74, 46, 'dark');   // 右上のバージョン番号の下じき
+    if (!o.wide) Art.leaf(g, w - 14, T + 6, 46, 'dark');   // 右上のバージョン番号の下じき
     for (const s of [-0.32, 0.32]) { const x = cx + bw * s; Art.rope(g, x, brY(x), x, by + 6, 6); Art.knot(g, x, brY(x), 7, 27); }
     // 看板の下のブランコ。ゆっくりゆれる
     const sb = by + h, len = plankY - sb, size = Math.min(170, len * 0.86, w * 0.44), dx = Math.sin(o.t * 1.5) * Math.min(9, len * 0.06);
