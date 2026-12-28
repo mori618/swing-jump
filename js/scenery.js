@@ -177,11 +177,13 @@ const Scenery = {
     for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; g.moveTo(x + Math.cos(a) * s + s * 0.72, y + Math.sin(a) * s); g.arc(x + Math.cos(a) * s, y + Math.sin(a) * s, s * 0.72, 0, Math.PI * 2); }
     g.fill(); g.fillStyle = '#f2b632'; g.beginPath(); g.arc(x, y, s * 0.6, 0, Math.PI * 2); g.fill();
   },
-  /** 地面の上の小物。at(x)=その横位置の地面の高さ、o=横のずれ（px）、s=大きさ（遊ぶ画面は 1m の px） */
-  ground(g, W, H, z, at, o, s, grass) {
+  /** 地面の上の小物。at(x)=その横位置の地面の高さ、o=横のずれ（px）、s=大きさ（遊ぶ画面は 1m の px）。
+   *  edge=true は地面のふちの草だけ（下に文字やボタンが重なる画面で使う） */
+  ground(g, W, H, z, at, o, s, grass, edge) {
     const n = z.name, step = s * 0.62, each = fn => { for (let i = Math.floor(o / step) - 1; i * step - o < W + step; i++) { const x = (i + rndAt(i, 11) * 0.7) * step - o; fn(x, at(x), k => rndAt(i, k)); } };
     if (n === '公園' || n === '住宅街' || n === '山') {
       g.fillStyle = grass; g.beginPath(); each((x, y, r) => { if (r(1) > 0.4) this.tuft(g, x, y + 1, s * (0.12 + r(2) * 0.1)); }); g.fill();
+      if (edge) return;
       g.beginPath(); each((x, y, r) => { if (r(3) > 0.66) this.tuft(g, x, y + s * (0.95 + r(4) * 2.4), s * 0.15); }); g.fill();
       if (n === '山') each((x, y, r) => { if (r(5) > 0.8) { const q = s * (0.1 + r(6) * 0.1); g.fillStyle = '#a9a294'; g.beginPath(); g.ellipse(x, y, q, q * 0.75, 0, Math.PI, 0); g.fill(); g.fillStyle = '#c9c2b2'; g.beginPath(); g.ellipse(x + q * 0.25, y - q * 0.12, q * 0.5, q * 0.42, 0, Math.PI, 0); g.fill(); } });
       else each((x, y, r) => { if (r(5) > 0.74) this.flower(g, x, y + s * (1 + r(6) * 2.5), Math.max(1.6, s * 0.042), r(7) > 0.5 ? '#ffffff' : '#ffd9e0'); });

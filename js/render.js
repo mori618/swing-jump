@@ -127,12 +127,12 @@ const Art = {
     const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, c0); s.addColorStop(1, c1);
     g.fillStyle = s; g.fillRect(0, 0, W, H);
   },
-  /** ゆるく波うつ草の地面。遊ぶ画面と同じ草と花を生やす */
+  /** ゆるく波うつ草の地面。ふちに、遊ぶ画面と同じ草を生やす */
   grass(g, W, H, y) {
     const z = ZONES[0], at = x => y + Math.sin(x / W * 5.6 + 2.5) * 8 - 1;
     const layer = (d, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, at(x) + d); g.lineTo(W, H); g.fill(); };
     layer(0, z.grass); layer(11, z.ground);
-    Scenery.ground(g, W, H, z, at, 0, 54, z.grass);
+    Scenery.ground(g, W, H, z, at, 0, 54, z.grass, true);
   },
 };
 
@@ -156,6 +156,7 @@ const Scene = {
     Art.branch(g, tw * 0.4, by - 34, cx + bw * 0.56, by - 48, 24);
     Art.leaf(g, cx + bw * 0.52, by - 72, 34, 'light'); Art.leaf(g, cx + bw * 0.1, by - 100, 44, 'dark'); Art.leaf(g, cx + bw * 0.36, by - 104, 46, 'light');
     Art.leaf(g, cx - bw * 0.16, by - 98, 40, 'light'); Art.leaf(g, 30, by - 88, 52, 'dark');
+    if (!o.wide) Art.leaf(g, w - 14, by - 74, 46, 'dark');   // 右上のバージョン番号の下じき
     for (const s of [-0.32, 0.32]) { const x = cx + bw * s; Art.rope(g, x, brY(x), x, by + 6, 6); Art.knot(g, x, brY(x), 7, 27); }
     // 看板の下のブランコ。ゆっくりゆれる
     const sb = by + h, len = plankY - sb, size = Math.min(170, len * 0.86, w * 0.44), dx = Math.sin(o.t * 1.5) * Math.min(9, len * 0.06);
