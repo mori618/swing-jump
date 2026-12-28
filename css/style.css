@@ -16,14 +16,15 @@ button { cursor: pointer; }
 .hud-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .hud-board { position: relative; min-width: 220px; height: 72px; padding: 0 20px; border: 5px solid var(--ink); border-radius: 14px; background: var(--wood);
   display: flex; align-items: baseline; justify-content: center; font-size: 48px; line-height: 60px; font-variant-numeric: tabular-nums; color: #fff3d6; }
-.hud-board, .hud-side { paint-order: stroke; }
+/* 文字のふち取り。つなぎ目を丸くしないと、「4」や「1」の角から棘のように線がとび出す */
+.hud-board, .hud-side, .zone-label, .head h2 { paint-order: stroke; stroke-linejoin: round; }
 .hud-board { -webkit-text-stroke: 10px var(--ink); }
 .hud-board small { font-size: 24px; margin-left: 3px; }
 .hud-board::before, .hud-board::after { content: ""; position: absolute; top: -80px; height: 76px; width: 10px; background: #e2b777; border: solid var(--ink); border-width: 0 2.5px; }
 .hud-board::before { left: 40px; } .hud-board::after { right: 40px; }
 .hud-side { text-align: right; font-size: 17px; line-height: 30px; -webkit-text-stroke: 5px var(--ink); white-space: nowrap; }
 .zone-label { position: absolute; left: 50%; top: 27vh; transform: translateX(-50%); opacity: 0; font-size: 34px; white-space: nowrap; color: #fff3d6;
-  paint-order: stroke; -webkit-text-stroke: 9px var(--ink); }
+  -webkit-text-stroke: 9px var(--ink); }
 .zone-label.show { animation: zone 2.2s ease forwards; }
 @keyframes zone { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
 #controls { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 24px calc(env(safe-area-inset-bottom) + 28px); }
@@ -70,7 +71,7 @@ button { cursor: pointer; }
 /* ランキング・えらぶ */
 .page { display: flex; flex-direction: column; }
 .head { position: relative; flex: none; height: calc(var(--top) + 96px); padding: calc(var(--top) + 26px) var(--side) 0; display: flex; justify-content: space-between; align-items: flex-start; }
-.head h2 { font-size: 34px; line-height: 1.2; color: #fff3d6; paint-order: stroke; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
+.head h2 { font-size: 34px; line-height: 1.2; color: #fff3d6; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
 .deep { flex: 1 1 0; min-height: 0; background: var(--deep); display: flex; flex-direction: column; align-items: center; }
 .deep > * { width: min(440px, 100%); }
 .scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #7fb06f transparent; }
