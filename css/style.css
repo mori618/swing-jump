@@ -14,16 +14,19 @@ button { cursor: pointer; }
 /* ===== ゲーム中 ===== */
 #hud { position: absolute; inset: 0; padding: calc(var(--top) + 20px) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); pointer-events: none; }
 .hud-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.hud-board { position: relative; min-width: 220px; height: 72px; padding: 0 20px; border: 5px solid var(--ink); border-radius: 14px; background: var(--wood);
-  display: flex; align-items: baseline; justify-content: center; font-size: 48px; line-height: 60px; font-variant-numeric: tabular-nums; color: #fff3d6; }
-.hud-board, .hud-side { paint-order: stroke; }
-.hud-board { -webkit-text-stroke: 10px var(--ink); }
-.hud-board small { font-size: 24px; margin-left: 3px; }
+.hud-board { position: relative; flex: none; width: 220px; height: 72px; padding: 0 20px; border: 5px solid var(--ink); border-radius: 14px; background: var(--wood);
+  font-size: 48px; font-variant-numeric: tabular-nums; }
+/* ふち取りのある数字。HTMLの文字のふち取りは Chrome で角を丸くつなげず、「4」や「1」の角から棘のように線がとび出すので、SVG の文字にする */
+.hud-row svg { display: block; overflow: visible; }
+.hud-row text { paint-order: stroke; stroke: var(--ink); stroke-linejoin: round; }
+.hud-board svg { width: 100%; height: 60px; } .hud-board text { text-anchor: middle; fill: #fff3d6; stroke-width: 10px; }
+.hud-board .m { font-size: 24px; }
+.zone-label, .head h2 { paint-order: stroke; stroke-linejoin: round; }
 .hud-board::before, .hud-board::after { content: ""; position: absolute; top: -80px; height: 76px; width: 10px; background: #e2b777; border: solid var(--ink); border-width: 0 2.5px; }
 .hud-board::before { left: 40px; } .hud-board::after { right: 40px; }
-.hud-side { text-align: right; font-size: 17px; line-height: 30px; -webkit-text-stroke: 5px var(--ink); white-space: nowrap; }
+.hud-side { font-size: 17px; } .hud-side svg { width: 60px; height: 30px; } .hud-side text { text-anchor: end; fill: #fff; stroke-width: 5px; }
 .zone-label { position: absolute; left: 50%; top: 27vh; transform: translateX(-50%); opacity: 0; font-size: 34px; white-space: nowrap; color: #fff3d6;
-  paint-order: stroke; -webkit-text-stroke: 9px var(--ink); }
+  -webkit-text-stroke: 9px var(--ink); }
 .zone-label.show { animation: zone 2.2s ease forwards; }
 @keyframes zone { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
 #controls { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 24px calc(env(safe-area-inset-bottom) + 28px); }
@@ -70,7 +73,7 @@ button { cursor: pointer; }
 /* ランキング・えらぶ */
 .page { display: flex; flex-direction: column; }
 .head { position: relative; flex: none; height: calc(var(--top) + 96px); padding: calc(var(--top) + 26px) var(--side) 0; display: flex; justify-content: space-between; align-items: flex-start; }
-.head h2 { font-size: 34px; line-height: 1.2; color: #fff3d6; paint-order: stroke; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
+.head h2 { font-size: 34px; line-height: 1.2; color: #fff3d6; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
 .deep { flex: 1 1 0; min-height: 0; background: var(--deep); display: flex; flex-direction: column; align-items: center; }
 .deep > * { width: min(440px, 100%); }
 .scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #7fb06f transparent; }
@@ -106,7 +109,7 @@ button { cursor: pointer; }
   .head.tall { height: calc(var(--top) + 158px); } .head.tall img { width: 104px; height: 104px; }
 }
 @media (max-width: 360px) {
-  .hud-board { min-width: 176px; font-size: 40px; padding: 0 12px; } .hud-side { font-size: 15px; }
+  .hud-board { width: 176px; font-size: 40px; padding: 0 12px; } .hud-side { font-size: 15px; }
   .form .sub { font-size: 13px; padding: 0 10px; } .rule { font-size: 15px; }
   .ranks img { width: 38px; height: 38px; } .ranks .no { width: 28px; } .picks { padding: 12px; gap: 4px; } .picks img { width: 62px; height: 62px; }
 }
@@ -116,7 +119,7 @@ button { cursor: pointer; }
   .menu :is(.rule, .best, .msg), .ver { color: var(--ink); }
   #title .ver { right: max(24px, env(safe-area-inset-right)); }
   #result .tr { right: 368px; }
-  .hud-row { align-items: flex-start; } .hud-board { height: 58px; font-size: 38px; line-height: 46px; min-width: 180px; }
+  .hud-row { align-items: flex-start; } .hud-board { height: 58px; font-size: 38px; width: 180px; } .hud-board svg { height: 46px; }
   #controls { display: flex; justify-content: space-between; padding: 0 max(20px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(20px, env(safe-area-inset-left)); }
   .ctl { width: 150px; height: 84px; font-size: 23px; }
   .page { flex-direction: row; }

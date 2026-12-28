@@ -57,10 +57,10 @@ const Share = (() => {
       const id = ++n, cv = document.createElement('canvas'), g = cv.getContext('2d'), S = 430;
       file = null; cv.width = cv.height = 1080; g.scale(1080 / S, 1080 / S);
       Scene.result(g, S, S, { ...o, w: S, top: 26, ground: 384 });
-      Art.text(g, 'スウィングジャンプ', 20, 419, 20, '#fff', { align: 'left', edge: null });
+      Art.text(g, 'たい焼きジャンプ', 20, 419, 20, '#fff', { align: 'left', edge: null });
       Art.text(g, 'yurand.com', S - 20, 419, 20, '#fff', { align: 'right', edge: null });
-      text = `スウィングジャンプで${o.dist.toLocaleString('en-US')}m飛んだ\nhttps://yurand.com/games/swing-jump/`;
-      cv.toBlob(b => { if (b && id === n) file = new File([b], 'swing-jump.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', 0.92);
+      text = `たい焼きジャンプで${o.dist.toLocaleString('en-US')}m飛んだ\nhttps://yurand.com/games/swing-jump/`;
+      cv.toBlob(b => { if (b && id === n) file = new File([b], 'taiyaki-jump.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', 0.92);
       return cv;
     },
     go() {
