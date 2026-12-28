@@ -143,7 +143,9 @@ const Scenery = {
       wave(0.25, 78, 36, 28, 34, 'rgba(255,255,255,.7)');
     } else if (n === '山') {
       each(0.05, 170, (i, x, y, r) => this.mountain(g, x + 85, y - 40, 300, 190 + r(1) * 80, tint(z.far, 0.24), '#fff6e6'));
+      down(yy(0.05) - 42, tint(z.far, 0.2));
       each(0.08, 210, (i, x, y, r) => this.mountain(g, x + 60 + r(2) * 60, y, 320, 170 + r(1) * 90, z.far, '#fff6e6'));
+      down(yy(0.08) - 2, z.far);
       this.hill(g, W, H, yy(0.16) - 62, 16, 88, off(0.16), tint(z.near, 0.3));
       each(0.16, 46, (i, x, y, r) => this.fir(g, x + r(1) * 30, y - 48 + r(3) * 8, 34 + r(2) * 18, tint(z.near, 0.16)));
       this.hill(g, W, H, yy(0.25) - 26, 9, 64, off(0.25), z.near);
@@ -154,7 +156,7 @@ const Scenery = {
       const bank = (p, step, h, r0, c) => this.bank(g, each, down, yy, p, step, h, r0, P, c, tint(c, 0.55));
       bank(0.05, 150, 130, 74, tint(z.far, -0.06)); bank(0.12, 118, 64, 54, tint(z.far, 0.2)); bank(0.25, 92, 8, 38, z.near);
     } else {
-      each(0.05, 210, (i, x, y, r) => { if (r(1) > 0.3) this.planet(g, x + 40 + r(2) * 130, y - 210 - r(3) * 250, 20 + r(4) * 28, ['#e9a36b', '#8fc1d9', '#c79be0', '#e0c06b'][Math.floor(r(5) * 4)], r(6) > 0.5); });
+      each(0.05, 210, (i, x, y, r) => { if (r(1) > 0.3) this.planet(g, x + 40 + r(2) * 130, y - 210 - r(3) * 250, 20 + r(4) * 28, ['#e9a36b', '#8fc1d9', '#c79be0', '#e0c06b'][((i % 4) + 4) % 4], r(6) > 0.5); });
       this.hill(g, W, H, yy(0.1) - 56, 20, 96, off(0.1), z.far);
       each(0.1, 96, (i, x, y, r) => { g.fillStyle = tint(z.far, -0.25); g.beginPath(); g.ellipse(x + r(1) * 60, y - 22 + r(2) * 14, 14 + r(3) * 12, 5, 0, 0, Math.PI * 2); g.fill(); });
       this.hill(g, W, H, yy(0.25) - 18, 12, 66, off(0.25), z.near);
